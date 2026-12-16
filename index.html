@@ -537,7 +537,12 @@ const burst = (ctx, freq, q, dur, gain, at) => {
   n.connect(filter(ctx, 'bandpass', freq, q)).connect(g).connect(ctx.destination); n.start(at); n.stop(at + dur + .05);
 };
 const hat = (ctx, choke, dur, open, v, at) => {
-  if (choke.gain) { const g = choke.gain.gain; g.cancelScheduledValues(at); g.setValueAtTime(.001, at); g.linearRampToValueAtTime(1e-4, at + .008); choke.gain = null; }
+  const cut = choke.gain;
+  if (cut && at < cut.at + cut.dur) {     // a closed hat cuts the open one: keep its natural fade up to this moment, then end it
+    const g = cut.node.gain, level = cut.peak * (.001 / cut.peak) ** ((at - cut.at) / cut.dur);
+    g.cancelScheduledValues(at); g.exponentialRampToValueAtTime(Math.max(level, .0001), at); g.linearRampToValueAtTime(.0001, at + .008);
+  }
+  choke.gain = null;
   const g = ctx.createGain(), hp = filter(ctx, 'highpass', 7500);
   g.gain.setValueAtTime(v * .4, at); g.gain.exponentialRampToValueAtTime(.001, at + dur);
   hp.connect(g).connect(ctx.destination);
@@ -545,7 +550,7 @@ const hat = (ctx, choke, dur, open, v, at) => {
   if (open) {
     const n = noise(ctx, dur + .06), m = ctx.createGain(); m.gain.value = .45;
     n.connect(filter(ctx, 'highpass', 10000)).connect(m).connect(g); n.start(at); n.stop(at + dur + .06);
-    choke.gain = g;
+    choke.gain = {node:g, at, dur, peak:Math.max(v * .4, .001)};
   }
 };
 const metal = (ctx, type, freqs, cut, dur, stop, gain, at) => {
