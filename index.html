@@ -77,6 +77,16 @@ h1 span{font-weight:400;color:var(--mut)}
 #bpmInput::-webkit-outer-spin-button,#bpmInput::-webkit-inner-spin-button{-webkit-appearance:none}
 .tools{display:none}
 
+.bpm{height:36px;padding:0 8px;border-radius:6px;background:var(--bg);align-items:center}
+.bpm.on{box-shadow:0 0 0 2px var(--yel)}
+#pad{position:fixed;z-index:45;width:236px;padding:10px 12px 12px;background:var(--up);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.55);animation:fade .12s}
+#padVal{font-size:20px;font-variant-numeric:tabular-nums}#padVal.old{opacity:.45}
+#pad .dropTop{align-items:center;margin-bottom:8px;padding:0 4px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.keys button{height:46px;border-radius:8px;background:#3a4056;font-size:20px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.keys .set{background:var(--blue);font-size:16px}
+@media (max-height:360px){.keys button{height:40px}}
+
 /* Beat previews (phone) */
 .tiles{display:none}
 .tiles .scroll{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -168,7 +178,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .phone .trans{order:9;justify-content:space-between;gap:6px;padding:10px 16px calc(10px + var(--sb));background:var(--surf);border-top-width:1px;flex:none}
 .phone .play{height:56px;border-radius:10px}
 .phone .tempo{height:56px;border-radius:10px}.phone .tempo>button{height:56px}
-.phone .bpm{flex-direction:column;align-items:center;gap:0;width:62px}
+.phone .bpm{flex-direction:column;align-items:center;gap:0;width:66px;height:48px;padding:0}
 .phone #bpmText{font-size:26px}
 .phone #tap{width:60px;height:56px;padding:0;border-radius:10px;font-weight:700}
 .phone #mixBtn{width:52px;height:56px;border-radius:10px}
@@ -180,7 +190,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #count i{flex:1;height:10px;border-radius:5px;background:var(--line)}#count i.on{background:var(--yel)}
 .phone.metro .rows{flex:0 0 auto}.phone.metro .track{height:44px;flex:none}
 @media (max-width:385px){.phone .play{width:64px}.phone #tap{width:54px}.phone #mixBtn{width:48px}}
-@media (max-width:359px){.phone .play{width:56px}.phone #tap{width:46px;font-size:14px}.phone #mixBtn{width:44px}.phone .tempo>button{width:36px}.phone .bpm{width:54px}}
+@media (max-width:359px){.phone .play{width:56px}.phone #tap{width:46px;font-size:14px}.phone #mixBtn{width:44px}.phone .tempo>button{width:36px}.phone .bpm{width:56px}}
 
 /* Drop-down sliders (iPhone sideways) */
 .quick{display:none}
@@ -214,7 +224,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 @media (max-width:920px){.land .bpm small{display:none}.land .top,.land .acts,.land .trans{gap:6px}.land .qb{width:47px}.land .play{width:52px}.land .tempo>button{width:38px}.land #tap{padding:0 9px}}
 @media (min-width:740px) and (max-width:830px){.land .quick [data-v=sub]{display:none}}
 @media (max-width:739px){.land #bigBtn{display:none}.land #tap{display:none}}
-@media (max-width:640px){.land .quick [data-v=sub]{display:none}}
+@media (max-width:640px){.land .quick [data-v=sub]{display:none}.land .bpm{padding:0 3px}.land .tempo>button{width:35px}}
 
 /* Kit menu and tips */
 #menuBack{position:fixed;inset:0;z-index:49}
@@ -296,7 +306,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
       <button class="play" id="play" data-act="play" aria-label="Play"></button>
       <div class="tempo">
         <button data-act="bpmDown" id="bpmDown" aria-label="Slower" data-icon="minus"></button>
-        <div class="bpm" id="bpm" data-tip="Double-click to type a BPM"><span id="bpmText">120</span><input id="bpmInput" type="number" inputmode="numeric" min="10" max="320" aria-label="BPM" hidden><small>BPM</small></div>
+        <div class="bpm" id="bpm" data-tip="Click to type a tempo"><button id="bpmText">120</button><input id="bpmInput" type="number" inputmode="numeric" min="10" max="320" aria-label="BPM" hidden><small>BPM</small></div>
         <button data-act="bpmUp" id="bpmUp" aria-label="Faster" data-icon="plus"></button>
       </div>
       <span id="tempoSlider" data-slider="bpm"></span>
@@ -352,6 +362,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
 </div>
 
 <div id="drop" role="dialog" hidden><div class="dropTop"><span id="dropName"></span><b id="dropVal"></b></div><span id="dropSlider"></span><div id="dropTicks" aria-hidden="true"></div></div>
+<div id="pad" role="dialog" aria-label="Type a tempo" hidden><div class="dropTop"><span>Tempo</span><b id="padVal"></b></div><div class="keys" id="keys"></div></div>
 <div id="menuBack" hidden></div>
 <div id="menu" role="listbox" tabindex="-1" aria-label="Drum kit" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
@@ -802,7 +813,8 @@ const openDrop = (kind, b) => {
   makeSlider(host, {...d, set:v => { d.set(v); label(); }}); label();
 };
 document.addEventListener('pointerdown', e => {
-  swallow = false;
+  swallow = false; touched = e.pointerType !== 'mouse';
+  if (!$('pad').hidden && !e.target.closest('#pad,#bpm')) { closePad(true); swallow = !!e.target.closest('#grid'); }
   if (dropKind && !e.target.closest('#drop,[data-act="drop"]')) { closeDrop(); swallow = !!e.target.closest('#grid'); }   // closing by tapping the grid shouldn't add a note
 }, true);
 const flip = (set, i) => { if (!set.delete(i)) set.add(i); paint(); };
@@ -842,14 +854,34 @@ $('grid').addEventListener('click', e => {
 const editBpm = on => { $('bpmText').hidden = on; $('bpmInput').hidden = !on; };
 const typeBpm = () => { if (!$('bpmInput').hidden) return; hideTip(); $('bpmInput').value = S.bpm; editBpm(true); $('bpmInput').focus(); $('bpmInput').select(); };
 const commitBpm = () => { if ($('bpmInput').hidden) return; const v = parseInt($('bpmInput').value, 10); editBpm(false); if (!isNaN(v)) setBpm(v); };
-$('bpm').addEventListener('dblclick', typeBpm);
-$('bpm').addEventListener('click', e => { if (e.pointerType === 'touch') typeBpm(); });   // one tap is enough on a phone
+/* Touch screens get a number pad under (or above) the tempo; with a mouse you type straight into the field */
+let typed = '', touched = false;
+$('keys').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'del', 0, 'set'].map(k => `<button data-key="${k}" ${k === 'set' ? 'class="set"' : k === 'del' ? 'aria-label="Delete"' : ''}>${k === 'set' ? 'Set' : k === 'del' ? '⌫' : k}</button>`).join('');
+const drawPad = () => { $('padVal').textContent = typed || S.bpm; $('padVal').classList.toggle('old', !typed); };
+const closePad = keep => { if ($('pad').hidden) return; $('pad').hidden = true; $('bpm').classList.remove('on'); if (keep && typed) setBpm(+typed); };
+const openPad = () => {
+  closeDrop(); typed = ''; drawPad();
+  const p = $('pad'), r = $('bpm').getBoundingClientRect(); p.hidden = false; $('bpm').classList.add('on');
+  p.style.left = clamp(r.left + r.width / 2 - p.offsetWidth / 2, 8, innerWidth - p.offsetWidth - 8) + 'px';
+  p.style.top = (r.top > innerHeight / 2 ? r.top - p.offsetHeight - 14 : r.bottom + 12) + 'px';
+};
+const padKey = k => {
+  if (k === 'set') return closePad(true);
+  typed = k === 'del' ? typed.slice(0, -1) : (typed + k).replace(/^0+/, '').slice(0, 3); drawPad();
+};
+$('keys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) padKey(b.dataset.key); });
+$('bpm').addEventListener('click', () => { if (!touched) typeBpm(); else if ($('pad').hidden) openPad(); else closePad(true); });
 $('bpmInput').addEventListener('blur', commitBpm);
 $('bpmInput').addEventListener('keydown', e => { if (e.key === 'Enter') commitBpm(); else if (e.key === 'Escape') editBpm(false); });
 
 /* Space = play/stop, Enter = tap tempo, up/down = BPM */
 window.addEventListener('keydown', e => {
   if (e.defaultPrevented || /INPUT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]') || !$('menu').hidden) return;
+  if (!$('pad').hidden) {                // a keyboard connected to an iPad works too
+    const k = /^\d$/.test(e.key) ? e.key : {Backspace:'del', Enter:'set'}[e.key];
+    if (k) { e.preventDefault(); padKey(k); return; }
+    if (e.key === 'Escape') { closePad(); return; }
+  }
   if (e.key === 'Escape') { closeDrop(); $('big').hidden = true; return; }
   const act = {Space:toggle, Enter:tapTempo, ArrowUp:() => setBpm(S.bpm + 1), ArrowDown:() => setBpm(S.bpm - 1)}[e.code];
   if (act) { e.preventDefault(); act(); }
@@ -1026,7 +1058,7 @@ all('[data-icon-after]', el => el.insertAdjacentHTML('beforeend', icon(el.datase
 const short = matchMedia('(max-height:499px) and (orientation:landscape)'), narrow = matchMedia('(max-width:759px)');
 const arrange = () => {
   if (!$('bpmInput').hidden) return;    // the iPhone keyboard is up: leave the layout alone
-  closeDrop();
+  closeDrop(); closePad();
   L = short.matches ? 'land' : narrow.matches ? 'phone' : 'desk';
   if (L === 'land') $('barBox').append($('barTabs')); else $('app').append($('barTabs'));
   if (L !== 'land') S.at = Math.min(S.at, total() - 1);
