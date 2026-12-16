@@ -182,20 +182,36 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 @media (max-width:385px){.phone .play{width:64px}.phone #tap{width:54px}.phone #mixBtn{width:48px}}
 @media (max-width:359px){.phone .play{width:56px}.phone #tap{width:46px;font-size:14px}.phone #mixBtn{width:44px}.phone .tempo>button{width:36px}.phone .bpm{width:54px}}
 
+/* Drop-down sliders (iPhone sideways) */
+.quick{display:none}
+.land .quick{display:flex;order:1;margin:0 auto;background:var(--up);border-radius:8px;flex:none}
+.quick button{width:50px;height:44px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.quick small{font-size:12px;line-height:15px;color:var(--mut)}
+.quick b{font-size:15px;line-height:18px;font-variant-numeric:tabular-nums}
+.quick [aria-expanded=true]{background:var(--blue)}.quick [aria-expanded=true] small{color:#fff}
+#drop{position:fixed;z-index:45;width:260px;padding:12px 16px 14px;background:var(--up);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.55);animation:fade .12s}
+.dropTop{display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px}
+#drop .slider{--t:28px;touch-action:none}#drop .slider i{background-color:#4a5270}
+#dropTicks{display:flex;justify-content:space-between;padding:6px 4px 0;font-size:13px;line-height:16px;color:var(--mut)}
+#dropTicks span{width:20px;text-align:center}
+
 /* iPhone, sideways */
 .land .top{display:flex;align-items:center;gap:8px;padding:6px 16px;flex:none}
 .land .acts{order:3;gap:8px}.land h1,.land #saveState,.land .kitRow{display:none}
-.land .trans{gap:8px;margin-right:auto}
+.land .trans{gap:8px}
 .land .play{width:60px}
 .land #tap{padding:0 12px}
-.land .tabs{order:2;gap:0;background:var(--up);border-radius:8px;min-width:0}.land .tabs button{min-width:0;padding:0 10px}
+.land .tabs{order:2;gap:0;background:var(--up);border-radius:8px;min-width:0}.land .tabs button{min-width:28px;padding:0 8px}
 .land main{--lb:80px;padding:0 16px calc(8px + var(--sb)*.6);gap:3px}
 .land .rows{gap:3px}
 .land .pads,.land .down .heads,.land .down .step{gap:3px}
 .land .pads{display:flex;flex:1}
 .land .beat{margin-left:5px}
 .land .down .step,.land .down .rows{gap:2px}
+@media (max-width:920px){.land .bpm small{display:none}.land .top,.land .acts,.land .trans{gap:6px}.land .quick button{width:47px}.land .play{width:52px}.land .tempo>button{width:38px}.land #tap{padding:0 9px}}
+@media (min-width:740px) and (max-width:830px){.land .quick [data-v=sub]{display:none}}
 @media (max-width:739px){.land #bigBtn{display:none}.land #tap{display:none}}
+@media (max-width:640px){.land .quick [data-v=sub]{display:none}}
 
 /* Kit menu and tips */
 #menuBack{position:fixed;inset:0;z-index:49}
@@ -284,6 +300,11 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
       <button class="btn" id="tap" data-act="tap">Tap</button>
       <button class="btn sq" id="mixBtn" data-act="mixer" aria-label="Mixer" data-icon="mixer"></button>
     </div>
+    <div class="quick" role="group" aria-label="Quick controls">
+      <button data-act="drop" data-v="swing" aria-haspopup="dialog" aria-expanded="false"><small>Swing</small><b data-out="swing"></b></button>
+      <button data-act="drop" data-v="bars" aria-haspopup="dialog" aria-expanded="false"><small>Bars</small><b data-out="bars"></b></button>
+      <button data-act="drop" data-v="sub" aria-haspopup="dialog" aria-expanded="false"><small>Subdiv</small><b data-out="sub"></b></button>
+    </div>
     <div class="kitRow">
       <button id="kit" class="drumOnly" data-act="kit" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-label="Drum kit" data-icon-after="chevron-down"><span data-out="kit">Default kit</span></button>
       <button class="btn sq kitOnly" id="editKit" data-act="editKit" data-tip="Edit kit" aria-label="Edit kit" data-icon="pencil"></button>
@@ -327,6 +348,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
   <p>Press Esc to close</p>
 </div>
 
+<div id="drop" role="dialog" hidden><div class="dropTop"><span id="dropName"></span><b id="dropVal"></b></div><span id="dropSlider"></span><div id="dropTicks" aria-hidden="true"></div></div>
 <div id="menuBack" hidden></div>
 <div id="menu" role="listbox" tabindex="-1" aria-label="Drum kit" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
@@ -736,7 +758,7 @@ const paint = () => {
   all('.drumOnly,.kitOnly,.landOnly', el => { const c = el.classList; el.hidden = c.contains('drumOnly') && S.metronome || c.contains('kitOnly') && (S.metronome || !custom) || c.contains('landOnly') && L !== 'land'; });
   out('kit', kitLabel()); out('editKit', 'Edit ' + kitLabel()); $('editKit').dataset.tip = 'Edit ' + kitLabel();
   out('bpm', S.bpm); $('bpmText').textContent = S.bpm; out('sub', S.sub); out('swing', Math.round(S.swing * 200) + '%'); out('master', Math.round(S.master * 100) + '%');
-  out('count', rhythms.length ? rhythms.length + ' saved' : '');
+  out('bars', S.bars); out('count', rhythms.length ? rhythms.length + ' saved' : '');
   press('mode', S.metronome ? 'metronome' : 'drums'); press('bars', S.bars); press('dir', S.byTrack ? 'across' : 'down');
   setIcon($('play'), S.playing ? 'square' : 'play'); $('play').setAttribute('aria-label', S.playing ? 'Stop' : 'Play');
   setIcon($('layout'), S.byTrack ? 'monitor' : 'smartphone'); $('layout').dataset.tip = S.byTrack ? 'Run steps down' : 'Run steps across';
@@ -756,6 +778,30 @@ const tapTempo = () => {
   const now = Date.now(); taps = [...taps.filter(t => now - t < 3000), now];
   if (taps.length > 1) setBpm(60000 / ((now - taps[0]) / (taps.length - 1)));
 };
+/* Drop-down sliders. While one is open, bars and subdivision are worked out from the beat as it was when it
+   opened, so sliding past a smaller number and back never loses notes. */
+let dropKind = '', base = null, swallow = false;
+const fromBase = () => { S.pattern = base.pattern; S.clicks = base.clicks; S.clickSub = base.clickSub; resize(); };
+const DROPS = {
+  swing:{label:'Swing', min:0, max:.5, step:.01, get:() => S.swing, set:v => { S.swing = v; changed(); }, text:() => Math.round(S.swing * 200) + '%', ticks:['0', '50', '100']},
+  bars:{label:'Bars', min:1, max:4, step:1, get:() => S.bars, set:v => { if (v !== S.bars) { S.bars = v; fromBase(); } }, text:() => S.bars, ticks:[1, 2, 3, 4]},
+  sub:{label:'Subdivision', min:1, max:8, step:1, get:() => S.sub, set:v => { if (v !== S.sub) { S.at = Math.floor(S.at / S.sub) * v; S.sub = v; fromBase(); } }, text:() => `${S.sub} per beat`, ticks:[1, 2, 3, 4, 5, 6, 7, 8]}
+};
+const closeDrop = () => { if (!dropKind) return; dropKind = ''; base = null; $('drop').hidden = true; all('[data-act="drop"]', b => b.setAttribute('aria-expanded', false)); };
+const openDrop = (kind, b) => {
+  const again = dropKind === kind; closeDrop(); if (again) return;
+  const d = DROPS[kind], box = $('drop'), host = document.createElement('span'), r = b.getBoundingClientRect(), label = () => $('dropVal').textContent = d.text();
+  dropKind = kind; base = {pattern:S.pattern.map(p => [...p]), clicks:S.clicks, clickSub:S.clickSub}; b.setAttribute('aria-expanded', true);
+  host.addEventListener('touchstart', e => e.preventDefault(), {passive:false});   // it's all drag: no scroll or zoom gestures
+  host.id = 'dropSlider'; $('dropSlider').replaceWith(host); $('dropName').textContent = d.label; box.setAttribute('aria-label', d.label);
+  $('dropTicks').innerHTML = d.ticks.map(t => `<span>${t}</span>`).join(''); box.hidden = false;
+  box.style.left = clamp(r.left + r.width / 2 - box.offsetWidth / 2, 8, innerWidth - box.offsetWidth - 8) + 'px'; box.style.top = r.bottom + 8 + 'px';
+  makeSlider(host, {...d, set:v => { d.set(v); label(); }}); label();
+};
+document.addEventListener('pointerdown', e => {
+  swallow = false;
+  if (dropKind && !e.target.closest('#drop,[data-act="drop"]')) { closeDrop(); swallow = !!e.target.closest('#grid'); }   // closing by tapping the grid shouldn't add a note
+}, true);
 const flip = (set, i) => { if (!set.delete(i)) set.add(i); paint(); };
 const SLIDERS = {
   bpm:{label:'Tempo', min:10, max:320, step:1, get:() => S.bpm, set:setBpm},
@@ -766,6 +812,7 @@ all('[data-slider]', el => sliders.push(makeSlider(el, SLIDERS[el.dataset.slider
 const open = id => { hideTip(); $(id).showModal(); };
 const closeAll = () => [...document.querySelectorAll('dialog[open]')].reverse().forEach(d => d.close());
 const ACT = {
+  drop:openDrop,
   play:toggle, tap:tapTempo, bpmDown:() => setBpm(S.bpm - 1), bpmUp:() => setBpm(S.bpm + 1), subDown:() => setSub(-1), subUp:() => setSub(1),
   bars:v => { S.bars = +v; resize(); },
   clear:() => { stop(); if (S.metronome) { S.clicks = clickPattern(perBar()); fitClicks(); } else S.pattern = S.pattern.map(r => r.map(() => 0)); changed(); },
@@ -781,9 +828,9 @@ const ACT = {
   saveFile:() => saveFile('rhythm.drum', new Blob([JSON.stringify({version:'3.0', ...rhythm()}, null, 2)], {type:'application/json'})),
   loadFile:() => $('rhythmPick').click(), wav:() => exportWav()
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act](b.dataset.v, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !swallow) ACT[b.dataset.act](b.dataset.v, b); });
 $('grid').addEventListener('click', e => {
-  const b = e.target.closest('.pad'); if (!b) return;
+  const b = e.target.closest('.pad'); if (!b || swallow) return;
   const t = +b.dataset.t, i = firstStep() + +b.dataset.c;
   if (S.metronome) { S.clicks[t][i] = S.clicks[t][i] ? 0 : 1; paint(); }
   else { S.pattern[t][i] = (S.pattern[t][i] + 1) % 3; changed(); }
@@ -800,7 +847,7 @@ $('bpmInput').addEventListener('keydown', e => { if (e.key === 'Enter') commitBp
 /* Space = play/stop, Enter = tap tempo, up/down = BPM */
 window.addEventListener('keydown', e => {
   if (e.defaultPrevented || /INPUT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]') || !$('menu').hidden) return;
-  if (e.key === 'Escape') { $('big').hidden = true; return; }
+  if (e.key === 'Escape') { closeDrop(); $('big').hidden = true; return; }
   const act = {Space:toggle, Enter:tapTempo, ArrowUp:() => setBpm(S.bpm + 1), ArrowDown:() => setBpm(S.bpm - 1)}[e.code];
   if (act) { e.preventDefault(); act(); }
 });
@@ -976,6 +1023,7 @@ all('[data-icon-after]', el => el.insertAdjacentHTML('beforeend', icon(el.datase
 const short = matchMedia('(max-height:499px) and (orientation:landscape)'), narrow = matchMedia('(max-width:759px)');
 const arrange = () => {
   if (!$('bpmInput').hidden) return;    // the iPhone keyboard is up: leave the layout alone
+  closeDrop();
   L = short.matches ? 'land' : narrow.matches ? 'phone' : 'desk';
   if (L === 'land') document.querySelector('.top').append($('barTabs')); else $('app').append($('barTabs'));
   if (L !== 'land') S.at = Math.min(S.at, total() - 1);
