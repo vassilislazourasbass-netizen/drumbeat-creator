@@ -58,7 +58,7 @@ svg{display:block}
 .val{width:42px;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums;flex:none}
 
 /* Frame */
-#app{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:var(--st) var(--sr) 0 var(--sl)}
+#app{container:bar/inline-size;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:var(--st) var(--sr) 0 var(--sl)}
 h1{font:700 18px/24px var(--mono);letter-spacing:.16em;white-space:nowrap}
 h1 span{font-weight:400;color:var(--mut)}
 .acts,.kitRow,.trans{display:flex;align-items:center}
@@ -224,12 +224,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .land .pads{display:flex;flex:1}
 .land .beat{margin-left:5px}
 .land .down .step,.land .down .rows{gap:2px}
-@media (max-width:940px){.land .bpm small{display:none}.land .top,.land .acts,.land .trans{gap:6px}.land .qb{width:47px}.land .play{width:52px}.land .tempo>button{width:38px}.land #tap{padding:0 9px}}
-@media (max-width:920px){.land .quick [data-v=sub]{display:none}}
-@media (min-width:941px) and (max-width:1000px){.land .top,.land .acts,.land .trans{gap:6px}.land .qb{width:48px}.land .tempo>button{width:40px}.land #tap{padding:0 8px}}
-@media (min-width:740px) and (max-width:830px){.land .quick [data-v=swing]{display:none}}
-@media (max-width:739px){.land #bigBtn{display:none}.land #tap{display:none}}
-@media (max-width:640px){.land .quick [data-v=swing]{display:none}.land .bpm{padding:0 3px}.land .tempo>button{width:35px}}
+@container bar (max-width:822px){.land .bpm small{display:none}.land .top,.land .acts,.land .trans{gap:6px}.land .qb{width:47px}.land .play{width:52px}.land .tempo>button{width:38px}.land #tap{padding:0 9px}}
+@container bar (max-width:780px){.land .quick [data-v=sub]{display:none}}
+@container bar (min-width:822.1px) and (max-width:880px){.land .top,.land .acts,.land .trans{gap:6px}.land .qb{width:48px}.land .tempo>button{width:40px}.land #tap{padding:0 8px}}
+@container bar (min-width:690.1px) and (max-width:725px){.land .quick [data-v=swing]{display:none}}
+@container bar (max-width:690px){.land #bigBtn{display:none}.land #tap{display:none}}
+@container bar (max-width:600px){.land .quick [data-v=swing]{display:none}.land .bpm{padding:0 3px}.land .tempo>button{width:35px}}
 
 /* Kit menu and tips */
 #menuBack{position:fixed;inset:0;z-index:49}
