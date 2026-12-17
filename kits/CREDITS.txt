@@ -15,7 +15,7 @@ DRUMBEAT CREATOR: SOUND CREDITS
 LinnDrum and CR-78 kits
   Listed as public domain by Oramics "sampled", https://github.com/oramics/sampled
 
-Acoustic, Rock, Funk, Jazz and Latin percussion kits (all public domain, CC0 1.0)
+Acoustic, Rock, Funk, Disco, Jazz and Latin percussion kits (all public domain, CC0 1.0)
   Unruly Drums, Big Rusty Drums, Frankensnare and Swirly Drums, by Karoryfer Samples
   Virtuosity Drums, by Versilian Studios
   Handclaps: Versilian Community Sample Library (VCSL)
