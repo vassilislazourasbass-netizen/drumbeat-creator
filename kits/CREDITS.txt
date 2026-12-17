@@ -20,6 +20,6 @@ Acoustic, Rock, Funk, Jazz and Latin percussion kits (all public domain, CC0 1.0
   Virtuosity Drums, by Versilian Studios
   Handclaps: Versilian Community Sample Library (VCSL)
   https://github.com/sfzinstruments and https://github.com/sgossner/VCSL
-  Changes: microphones mixed, trimmed, tuned, lightly shaped, and joined into one file per kit.
+  Changes: microphones aligned and mixed, with EQ, compression, saturation and added reverb, and joined into one file per kit.
 
 Machine names are used only to say which instrument was recorded. This app isn't connected to or approved by their makers.
