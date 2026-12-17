@@ -107,6 +107,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .name{overflow:hidden;text-overflow:ellipsis}
 .note{color:var(--yel);font-size:12px}
 .pad{flex:1 1 0;min-width:0;min-height:0;border:1px solid;border-radius:5px;position:relative;overflow:hidden}
+.dense .pads{gap:2px!important}.dense .beat{margin-left:4px!important}.small .dense .pads{gap:1px!important}.dense .pad{border-radius:3px}
 .pad.acc::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:#fff}
 .ms{width:30px;height:30px;border-radius:7px;background:var(--up);color:var(--mut);font-size:13px;font-weight:700;flex:none}
 .ms.m[aria-pressed=true]{background:#e98aa6;color:#12141c}
@@ -207,7 +208,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #dropBody p{margin:12px 0 4px;font-weight:600}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chips.four{grid-template-columns:repeat(4,1fr)}
 .chips button{height:44px;border-radius:8px;background:var(--surf);font-weight:600}
-#drop .chips button{height:40px;background:#3a4056}.ticks+.chips{margin-top:12px}
+#drop .chips button{height:40px;background:#3a4056}
+.type button b,.type button small{display:block}.type button b{font-size:15px;line-height:17px}.type button small{font-size:12px;line-height:14px;font-weight:500;opacity:.85}
+.line .type button{padding:0}#drop .type button{height:44px}
+.beatsRow{display:flex;align-items:center;justify-content:space-between;font-weight:600;margin-bottom:8px}.beatsRow .step2{background:#3a4056}.beatsRow .step2 button{height:40px}
+#bigNum.two,.phone.metro #count b.two{font-size:min(44vw,28vh)}.ticks+.chips{margin-top:12px}
 .chips button[aria-pressed=true],#drop .chips button[aria-pressed=true]{background:var(--blue);color:#fff}
 .timeBtn{padding:0 8px 0 12px;gap:4px;min-width:72px}.timeBtn .icon{width:16px;height:16px}.timeBtn[aria-expanded=true]{background:var(--blue)}
 
@@ -378,7 +383,10 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
   <div class="body">
     <div class="landOnly"><h3>Mode</h3><div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums">Drums</button><button data-act="mode" data-v="metronome">Metronome</button></div></div>
     <h3>Time signature</h3>
-    <div class="chips four timeChips" role="group" aria-label="Time signature"></div>
+    <div class="grp">
+      <div class="line"><span>Beats</span><div class="step2"><button data-act="beatsDown" aria-label="Fewer beats" data-icon="minus"></button><b class="beatsOut"></b><button data-act="beatsUp" aria-label="More beats" data-icon="plus"></button></div></div>
+      <div class="line"><span>Beat type</span><div class="seg type typeChips" role="group" aria-label="Beat type"></div></div>
+    </div>
     <h3>Rhythm</h3>
     <div class="grp">
       <div class="line"><span>Tempo</span><span data-slider="bpm"></span><span class="val" data-out="bpm"></span></div>
@@ -500,20 +508,28 @@ const BASIC = Object.freeze({
 });
 
 /* ---------- Time signatures ----------
-   Each bar is a list of pulses measured in 8th notes: 4/4 is four pulses of 2, 6/8 is two of 3, 7/8 is 2+2+3.
-   BPM always counts quarter notes. Subdivision is steps per beat (a quarter in x/4, an 8th in x/8). */
-const TIMES = {'2/4':[2, 2], '3/4':[2, 2, 2], '4/4':[2, 2, 2, 2], '5/4':[2, 2, 2, 2, 2], '6/8':[3, 3], '7/8':[2, 2, 3], '9/8':[3, 3, 3], '12/8':[3, 3, 3, 3]};
-const eighths = time => time.endsWith('/8'), maxSub = time => eighths(time) ? 4 : 8;
+   Any number of beats of any type: "7/8" is seven 8ths. A bar is a list of pulses. Half and quarter beats are one
+   pulse each; 8ths and 16ths are felt in groups: threes if the number divides by 3, otherwise twos with a three at the
+   end when it's odd (7/8 is 2+2+3). Lengths are in 8th notes. BPM always counts quarter notes; sub is steps per beat. */
+const TYPES = {2:{name:'half', most:8, sub:8}, 4:{name:'quarter', most:12, sub:8}, 8:{name:'8th', most:16, sub:4}, 16:{name:'16th', most:16, sub:2}};
+const MAX_STEPS = 48;                   // per bar, so pads stay big enough to hit
+const split = time => time.split('/').map(Number);
+const goodTime = time => { const [n, d] = typeof time === 'string' ? split(time) : []; return !!TYPES[d] && Number.isInteger(n) && n >= 1 && n <= TYPES[d].most; };
+const maxSub = time => { const [n, d] = split(time); return Math.min(TYPES[d].sub, Math.floor(MAX_STEPS / n)); };
 const layouts = {};
-const layoutOf = (time, sub) => layouts[time + sub] ??= (() => {
-  const pulses = TIMES[time], per8 = eighths(time) ? sub : sub / 2, sizes = pulses.map(p => p * per8), starts = [], group = [];
-  sizes.forEach((n, p) => { starts.push(group.length); for (let i = 0; i < n; i++) group.push(p); });
-  return {time, sub, pulses, per8, sizes, starts, group, steps:group.length, beats:group.length / sub, len8:pulses.reduce((a, b) => a + b)};
+const layoutOf = (time, sub) => layouts[time + ':' + sub] ??= (() => {
+  const [n, d] = split(time), beat8 = 8 / d, per8 = sub / beat8;
+  const groups = d < 8 ? Array(n).fill(1) : n % 3 === 0 ? Array(n / 3).fill(3) : n % 2 && n > 1 ? [...Array((n - 3) / 2).fill(2), 3] : n === 1 ? [1] : Array(n / 2).fill(2);
+  const sizes = groups.map(g => g * sub), starts = [], group = [];
+  sizes.forEach((m, p) => { starts.push(group.length); for (let i = 0; i < m; i++) group.push(p); });
+  return {time, sub, type:d, beats:n, per8, sizes, starts, group, threes:groups.map(g => g === 3), steps:group.length, len8:n * beat8};
 })();
-/* Which pulse of the old bar each pulse of the new bar takes: the bar keeps its downbeat, its backbeats and its last beat */
+/* Which pulse of the old bar each pulse of the new bar takes: downbeat first, kick and backbeat taking turns, last beat last */
 const pulseOrder = (n, m) => {
-  const a = 0, b = Math.min(1, n - 1), z = n - 1, c = n >= 4 ? n - 2 : 0;
-  return n === m ? [...Array(n).keys()] : {2:[a, z], 3:[a, b, z], 4:[a, b, c, z], 5:[a, b, z, c, z]}[m];
+  if (n === m) return [...Array(n).keys()];
+  const a = 0, b = Math.min(1, n - 1), c = n === 5 ? 3 : n >= 4 ? 2 : 0, z = n - 1;
+  const even = k => k === 2 ? [a, z] : [a, b, ...Array((k - 4) / 2).fill([c, b]).flat(), c, z];
+  return m === 1 ? [a] : m === 3 ? [a, b, z] : m === 5 ? [a, b, z, c, z] : m % 2 ? [...even(m - 3), c, b, z] : even(m);
 };
 /* Re-fits one bar of one drum from grid A to grid B */
 const adaptBar = (row, A, B) => {
@@ -529,12 +545,13 @@ const adaptBar = (row, A, B) => {
       return out;
     }
   }
-  pulseOrder(A.pulses.length, B.pulses.length).forEach((from, to) => {
+  pulseOrder(A.sizes.length, B.sizes.length).forEach((from, to) => {
     for (const h of hits) {
       if (A.group[h] !== from) continue;
       let f = (h - A.starts[from]) / A.sizes[from]; const size = B.sizes[to];
-      if (A.pulses[from] === 2 && B.pulses[to] === 3 && f === .5) f = 2 / 3;             // "and" becomes the last 8th of a group of three
-      else if (A.pulses[from] === 3 && B.pulses[to] === 2 && f && h % A.per8 === 0) f = .5;
+      const a3 = A.threes[from], b3 = B.threes[to];
+      if (!a3 && b3 && f === .5) f = 2 / 3;             // "and" becomes the last 8th of a group of three
+      else if (a3 && !b3 && f && Number.isInteger(+(f * 3).toFixed(6))) f = .5;
       const i = Math.min(size - 1, Math.floor(f * size + .5 + 1e-9));
       if (Math.abs(i / size - f) < (size === 1 ? .01 : .26)) put(B.starts[to] + i, row[h]);   // no room for it at this subdivision: leave it out
     }
@@ -545,7 +562,7 @@ const adapt = (rows, A, B, bars, repeat) => rows.map(row => Array.from({length:b
   const had = row.length / A.steps, bar = row.slice((b < had ? b : repeat ? 0 : had) * A.steps).slice(0, A.steps);
   return !bar.length ? Array(B.steps).fill(0) : A === B ? bar : adaptBar(bar, A, B);
 }).flat());
-/* Metronome: accent on 1, a click on every beat; in x/8 the 8ths inside a group get the softer click */
+/* Metronome: accent on 1, a click on every beat; beats inside a group of 8ths or 16ths get the softer click */
 const clickBars = (G, bars) => adapt([0, 1, 2, 3].map(t => Array.from({length:G.steps}, (_, i) => {
   const pulse = G.starts.includes(i);
   return t === 0 ? i ? 0 : 2 : t === 1 ? +(i > 0 && pulse) : t === 2 ? +(!pulse && i % G.sub === 0) : 0;
@@ -579,7 +596,7 @@ const viewStep = () => S.playing ? Math.max(0, S.step) : S.at;
 const viewBar = () => Math.floor(viewStep() / perBar());
 const page = () => pages().list.findLast(p => p.at <= viewStep());
 /* Swing pushes every second 8th, or every second 16th, later. Offered only where the grid has those notes. */
-const swings = () => { const per4 = G().per8 * 2; return {8:!eighths(S.time) && per4 % 2 === 0, 16:per4 % 4 === 0}; };
+const swings = () => { const per4 = G().per8 * 2; return {8:G().type < 8 && per4 % 2 === 0, 16:G().type < 16 && per4 % 4 === 0}; };
 const swingUnit = () => { const can = swings(); return can[S.swingOn] ? S.swingOn : can[8] ? 8 : can[16] ? 16 : 0; };
 const stepTime = () => 30 / S.bpm / G().per8;
 const swingDelay = step => {
@@ -763,7 +780,7 @@ const buildGrid = () => {
   const pad = (t, c) => `<button class="pad" data-t="${t}" data-c="${c}"></button>`;
   const cols = [...Array(n).keys()], note = t => own.has(t) ? '<span class="note">♪</span>' : '';
   volDraws = []; trackEls = [];
-  g.parentElement.className = S.byTrack ? '' : 'down';
+  g.parentElement.className = (S.byTrack ? '' : 'down') + (n > 24 ? ' dense' : '');
   if (S.byTrack) {
     const full = L === 'desk' && !S.metronome, tag = L === 'desk' || S.metronome ? 'div' : 'button';
     g.innerHTML = `<div class="nums"><div class="lb" id="barName"></div><div class="pads">${cols.map(c => `<div data-n="${c}"></div>`).join('')}</div></div><div class="rows">${tracks.map((k, t) =>
@@ -821,13 +838,13 @@ const paintStep = () => {
   const beat = S.step < 0 ? -1 : Math.floor(S.step % g.steps / g.sub);
   for (const box of [$('dots'), $('count').lastElementChild]) if (box.childElementCount !== g.beats) box.innerHTML = (box.id ? '<div></div>' : '<i></i>').repeat(g.beats);
   if (S.metronome && L === 'phone') {
-    const b = $('count').firstElementChild; b.textContent = beat < 0 ? '–' : beat + 1; b.className = beat < 0 ? 'off' : beat ? '' : 'one';
+    const b = $('count').firstElementChild; b.textContent = beat < 0 ? '–' : beat + 1; b.className = (beat < 0 ? 'off' : beat ? '' : 'one') + (g.beats > 9 ? ' two' : '');
     $('count').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === beat));
   }
   if (!$('big').hidden) {
     $('bigBar').hidden = S.bars === 1; $('bigBar').textContent = `Bar ${bar + 1} of ${S.bars}`;
     [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i === beat));
-    $('bigNum').textContent = beat < 0 ? '–' : beat + 1; $('bigNum').className = (beat < 0 ? '' : 'live') + (beat === 0 ? ' one' : '');
+    $('bigNum').textContent = beat < 0 ? '–' : beat + 1; $('bigNum').className = (beat < 0 ? '' : 'live') + (beat === 0 ? ' one' : '') + (g.beats > 9 ? ' two' : '');
   }
 };
 const paintTiles = () => {
@@ -851,8 +868,10 @@ const paint = () => {
   out('kit', kitLabel()); out('editKit', 'Edit ' + kitLabel()); $('editKit').dataset.tip = 'Edit ' + kitLabel();
   out('bpm', S.bpm); $('bpmText').textContent = S.bpm; out('sub', S.sub); out('swing', Math.round(S.swing * 200) + '%'); out('master', Math.round(S.master * 100) + '%');
   const unit = swingUnit(), can = swings();
-  out('time', S.time); press('time', S.time); press('swingOn', unit); all('[data-act="swingOn"]', b => b.disabled = !can[b.dataset.v]);
-  if (dropKind) $('dropVal').textContent = DROPS[dropKind].text();
+  out('time', S.time); press('type', G().type);
+  if (dropKind === 'time' && $('dropSlider')?.dataset.most !== String(maxSub(S.time)) && L === 'land') fillDrop(), press('type', G().type);   // longer bars allow fewer steps
+  all('.beatsOut', el => el.textContent = G().beats); all('[data-act="beatsDown"]', b => b.disabled = G().beats === 1); all('[data-act="beatsUp"]', b => b.disabled = G().beats === TYPES[G().type].most); press('swingOn', unit); all('[data-act="swingOn"]', b => b.disabled = !can[b.dataset.v]);
+  if (dropKind) { $('dropVal').textContent = DROPS[dropKind].text(); dropDraw?.(); }
   out('bars', S.bars); out('count', rhythms.length ? rhythms.length + ' saved' : '');
   press('mode', S.metronome ? 'metronome' : 'drums'); press('bars', S.bars); press('dir', S.byTrack ? 'across' : 'down');
   setIcon($('play'), S.playing ? 'square' : 'play'); $('play').setAttribute('aria-label', S.playing ? 'Stop' : 'Play');
@@ -883,18 +902,19 @@ const regrid = next => {
   }
   changed();
 };
-const setSub = v => { v = clamp(v, 1, maxSub(S.time)); if (v !== S.sub) regrid({sub:v}); };
+/* The note length you chose is kept when the beat type changes: 4 steps per quarter is 2 per 8th. If a long bar
+   can't fit it, the steps get coarser, and come back when there's room again. */
+let want = null;
+const subFor = time => {
+  const d = split(time)[1], most = maxSub(time); let sub = Math.max(1, Math.round(want.sub * want.type / d));
+  while (sub > most) sub = sub % 2 ? sub - 1 : sub / 2;
+  return sub;
+};
+const setSub = v => { v = clamp(v, 1, maxSub(S.time)); if (v !== S.sub) { want = {sub:v, type:G().type}; regrid({sub:v}); } };
 const setBars = v => { if (v !== S.bars) regrid({bars:v}); };
-/* Between x/4 and x/8 the notes keep their length: 4 steps per quarter is 2 steps per 8th */
-let switched = null;
-const setTime = time => {
-  if (time === S.time) return;
-  let sub = S.sub;
-  if (eighths(time) !== eighths(S.time)) {
-    sub = switched?.to === S.sub && switched.kind === eighths(time) ? switched.from : eighths(time) ? Math.max(1, Math.min(4, Math.round(S.sub / 2))) : S.sub * 2;
-    switched = {from:S.sub, to:sub, kind:eighths(S.time)};
-  }
-  regrid({time, sub});
+const setTime = (n, d) => {
+  const time = clamp(n, 1, TYPES[d].most) + '/' + d; if (time === S.time) return;
+  want ??= {sub:S.sub, type:G().type}; regrid({time, sub:subFor(time)});
 };
 let taps = [];
 const tapTempo = () => {
@@ -902,25 +922,25 @@ const tapTempo = () => {
   if (taps.length > 1) setBpm(60000 / ((now - taps[0]) / (taps.length - 1)));
 };
 /* Drop-downs */
-let dropKind = '', swallow = false;
+let dropKind = '', swallow = false, dropDraw = null;
 const SUB = {label:'Subdivision', min:1, step:1, get:() => S.sub, set:setSub};
 const chips = (act, list) => list.map(([v, name]) => `<button data-act="${act}" data-v="${v}">${name}</button>`).join('');
-const TIME_CHIPS = chips('time', Object.keys(TIMES).map(t => [t, t])), SWING_CHIPS = chips('swingOn', [[8, '8ths'], [16, '16ths']]);
-all('.timeChips', el => el.innerHTML = TIME_CHIPS); all('.swingChips', el => el.innerHTML = SWING_CHIPS);
+const TYPE_CHIPS = chips('type', Object.entries(TYPES).map(([d, t]) => [d, `<b>${d}</b><small>${t.name}</small>`])), SWING_CHIPS = chips('swingOn', [[8, '8ths'], [16, '16ths']]);
+all('.typeChips', el => el.innerHTML = TYPE_CHIPS); all('.swingChips', el => el.innerHTML = SWING_CHIPS);
 const count = n => Array.from({length:n}, (_, i) => i + 1);
 const DROPS = {
   swing:{label:'Swing', text:() => Math.round(S.swing * 200) + '%', slider:() => ({label:'Swing', min:0, max:.5, step:.01, get:() => S.swing, set:v => { S.swing = v; changed(); }}), ticks:() => [0, 50, 100], chips:SWING_CHIPS},
   bars:{label:'Bars', text:() => S.bars, slider:() => ({label:'Bars', min:1, max:4, step:1, get:() => S.bars, set:setBars}), ticks:() => count(4)},
   sub:{label:'Subdivision', text:() => S.sub + ' per beat', slider:() => ({...SUB, max:maxSub(S.time)}), ticks:() => count(maxSub(S.time))},
-  time:{label:'Time signature', text:() => S.time, top:TIME_CHIPS, slider:() => L === 'land' && {...SUB, max:maxSub(S.time)}, ticks:() => count(maxSub(S.time))}
+  time:{label:'Time signature', text:() => S.time, top:true, slider:() => L === 'land' && {...SUB, max:maxSub(S.time)}, ticks:() => count(maxSub(S.time))}
 };
 const closeDrop = () => { if (!dropKind) return; dropKind = ''; $('drop').hidden = true; all('[data-act="drop"]', b => b.setAttribute('aria-expanded', false)); };
 const fillDrop = () => {
   const d = DROPS[dropKind], bar = d.slider(), host = document.createElement('span'), box = $('dropBody');
-  box.innerHTML = (d.top ? `<div class="chips four">${d.top}</div>` : '') + (d.top && bar ? '<p>Subdivision</p>' : '') + '<i></i>' + (bar ? `<div class="ticks" aria-hidden="true">${d.ticks().map(t => `<span>${t}</span>`).join('')}</div>` : '') + (d.chips ? `<div class="chips">${d.chips}</div>` : '');
-  if (!bar) return box.querySelector('i').remove();
-  host.id = 'dropSlider'; host.addEventListener('touchstart', e => e.preventDefault(), {passive:false});   // it's all drag: no scroll or zoom gestures
-  box.querySelector('i').replaceWith(host); makeSlider(host, bar);
+  box.innerHTML = (d.top ? `<div class="beatsRow"><span>Beats in a bar</span><div class="step2"><button data-act="beatsDown" aria-label="Fewer beats">${icon('minus')}</button><b class="beatsOut"></b><button data-act="beatsUp" aria-label="More beats">${icon('plus')}</button></div></div><div class="chips four type" role="group" aria-label="Beat type">${TYPE_CHIPS}</div>` : '') + (d.top && bar ? '<p>Subdivision</p>' : '') + '<i></i>' + (bar ? `<div class="ticks" aria-hidden="true">${d.ticks().map(t => `<span>${t}</span>`).join('')}</div>` : '') + (d.chips ? `<div class="chips">${d.chips}</div>` : '');
+  dropDraw = null; if (!bar) return box.querySelector('i').remove();
+  host.id = 'dropSlider'; host.dataset.most = bar.max; host.addEventListener('touchstart', e => e.preventDefault(), {passive:false});   // it's all drag: no scroll or zoom gestures
+  box.querySelector('i').replaceWith(host); dropDraw = makeSlider(host, bar);
 };
 const openDrop = (kind, b) => {
   const again = dropKind === kind; closeDrop(); if (again) return;
@@ -947,7 +967,7 @@ const closeAll = () => [...document.querySelectorAll('dialog[open]')].reverse().
 const ACT = {
   drop:openDrop,
   play:toggle, tap:tapTempo, bpmDown:() => setBpm(S.bpm - 1), bpmUp:() => setBpm(S.bpm + 1), subDown:() => setSub(S.sub - 1), subUp:() => setSub(S.sub + 1),
-  time:v => { setTime(v); if (dropKind === 'time') { fillDrop(); paint(); } }, swingOn:v => { S.swingOn = +v; changed(); },
+  beatsDown:() => setTime(G().beats - 1, G().type), beatsUp:() => setTime(G().beats + 1, G().type), type:v => setTime(G().beats, +v), swingOn:v => { S.swingOn = +v; changed(); },
   bars:v => setBars(+v),
   clear:() => { stop(); src = null; if (S.metronome) { S.ownClicks = false; S.clicks = clickBars(G(), S.bars); } else S.pattern = S.pattern.map(r => r.map(() => 0)); changed(); },
   copy:() => { const a = viewBar() * perBar(); S.clip = {grid:G(), rows:S.pattern.map(r => r.slice(a, a + perBar()))}; paint(); },
@@ -1065,7 +1085,7 @@ const cleanPattern = p => DRUMS.map((_, t) => fit((p?.[t] ?? []).map(v => typeof
 const restore = r => {                  // takes a saved rhythm, a .drum file or the autosave
   if (r.bpm) S.bpm = clamp(Math.round(r.bpm) || 120, 10, 320);
   const old = G();
-  S.time = TIMES[r.time] ? r.time : '4/4';
+  S.time = goodTime(r.time) ? r.time : '4/4'; want = null;
   S.sub = clamp(Math.round(r.subdivisions ?? S.sub) || 4, 1, maxSub(S.time));
   if (r.bars) S.bars = clamp(Math.round(r.bars) || 1, 1, 4);
   if (r.swing !== undefined) S.swing = clamp(+r.swing || 0, 0, .5);
