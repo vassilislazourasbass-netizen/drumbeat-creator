@@ -1,15 +1,25 @@
-The recorded drum kits are made from these public domain (CC0 1.0) libraries.
-No credit is required; it is given here with thanks.
+DRUMBEAT CREATOR: SOUND CREDITS
 
-Acoustic, Funk ........ Unruly Drums, by Karoryfer Samples
-Rock, some toms ....... Big Rusty Drums, by Karoryfer Samples
-Funk snare ............ Frankensnare, by Karoryfer Samples
-Brushes, cajon ........ Swirly Drums, by Karoryfer Samples
-Vintage ............... Gogodze Phu Vol II, by Karoryfer Samples
-Jazz, Big room, Lo-fi,
-cymbals in Vintage,
-cowbell, Latin ........ Virtuosity Drums, by Versilian Studios
-Handclaps ............. Versilian Community Sample Library (VCSL)
+909 kit
+  "TR-909 JGB pack", recorded by Janne G:son Berg, edited by altemark.
+  https://freesound.org/people/altemark/packs/1643/
+  Licence: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  Changes: trimmed, levelled and joined into one file.
+  Crash: "Normalized909CrashCymbal" by 3nderium, CC0, https://freesound.org/people/3nderium/sounds/743638/
+  Cowbell: from the 808 set below.
 
-Sources: github.com/sfzinstruments and github.com/sgossner/VCSL
-Changes: microphones mixed, trimmed, tuned, lightly shaped, and joined into one file per kit.
+808 kit
+  Roland TR-808 sample set by Michael Fischer (Technopolis), published as CC0.
+  https://github.com/tidalcycles/sounds-tr808-fischer
+
+LinnDrum and CR-78 kits
+  Listed as public domain by Oramics "sampled", https://github.com/oramics/sampled
+
+Acoustic, Rock, Funk, Jazz and Latin percussion kits (all public domain, CC0 1.0)
+  Unruly Drums, Big Rusty Drums, Frankensnare and Swirly Drums, by Karoryfer Samples
+  Virtuosity Drums, by Versilian Studios
+  Handclaps: Versilian Community Sample Library (VCSL)
+  https://github.com/sfzinstruments and https://github.com/sgossner/VCSL
+  Changes: microphones mixed, trimmed, tuned, lightly shaped, and joined into one file per kit.
+
+Machine names are used only to say which instrument was recorded. This app isn't connected to or approved by their makers.
