@@ -47,6 +47,7 @@ svg{display:block}
 .seg{display:flex;background:var(--up);border-radius:8px;flex:none}
 .seg button{flex:1;height:44px;border-radius:7px;font-weight:600;color:var(--mut);padding:0 12px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.modeIcon{display:block;margin:auto;pointer-events:none}.desk .kitRow .seg button{width:66px;padding:0}
 .step2{display:flex;align-items:center;background:var(--up);border-radius:8px;flex:none}
 .step2 b{width:24px;text-align:center;font-size:17px}
 .step2 button{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
@@ -378,7 +379,7 @@ kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-
     <div class="kitRow">
       <button id="kit" class="drumOnly" data-act="kit" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-label="Drum kit" data-icon-after="chevron-down"><span data-out="kit">Default kit</span></button>
       <button class="btn sq kitOnly" id="editKit" data-act="editKit" data-tip="Edit kit" aria-label="Edit kit" data-icon="pencil"></button>
-      <div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums">Drums</button><button data-act="mode" data-v="metronome" id="metro">Metronome</button></div>
+      <div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums" data-tip="Drums" aria-label="Drums"><svg class="modeIcon" viewBox="0 0 34 24" width="37" height="26" aria-hidden="true"><g fill="currentColor"><path fill-rule="evenodd" d="M17 9.4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13zM17 11.4a4.5 4.5 0 1 1 0 9a4.5 4.5 0 0 1 0-9z"/><path d="M10.2 3.8l5.6-.5.4 4.6-5.5.6zM23.8 3.8l-5.6-.5-.4 4.6 5.5.6z"/><rect x="2" y="12" width="7" height="4.2" rx=".8"/><rect x="25" y="12" width="7" height="8" rx=".8"/></g><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 16V22M3.4 22h4.2M26 20V22M31 20V22M1.4 6.6l7-2.4M32.6 6.6l-7-2.4M4.9 5.4v6.4M29.1 5.4v6.4"/></g></svg></button><button data-act="mode" data-v="metronome" id="metro" data-tip="Metronome" data-key="M" aria-label="Metronome"><svg class="modeIcon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 3h6.8L19 21H5z"/><path d="M6.2 15.5h11.6M12 15.5 18.4 5"/></g></svg></button></div>
     </div>
   </div>
 
@@ -431,7 +432,7 @@ kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-
   <div class="sh"><h2>Beat settings</h2><button class="done" data-act="close">Done</button></div>
   <div class="body"><div class="sets">
     <section style="grid-area:t">
-    <div class="landOnly"><h3>Mode</h3><div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums">Drums</button><button data-act="mode" data-v="metronome">Metronome</button></div></div>
+    <div class="landOnly"><h3>Mode</h3><div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums" data-tip="Drums" aria-label="Drums"><svg class="modeIcon" viewBox="0 0 34 24" width="37" height="26" aria-hidden="true"><g fill="currentColor"><path fill-rule="evenodd" d="M17 9.4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13zM17 11.4a4.5 4.5 0 1 1 0 9a4.5 4.5 0 0 1 0-9z"/><path d="M10.2 3.8l5.6-.5.4 4.6-5.5.6zM23.8 3.8l-5.6-.5-.4 4.6 5.5.6z"/><rect x="2" y="12" width="7" height="4.2" rx=".8"/><rect x="25" y="12" width="7" height="8" rx=".8"/></g><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 16V22M3.4 22h4.2M26 20V22M31 20V22M1.4 6.6l7-2.4M32.6 6.6l-7-2.4M4.9 5.4v6.4M29.1 5.4v6.4"/></g></svg></button><button data-act="mode" data-v="metronome" data-tip="Metronome" data-key="M" aria-label="Metronome"><svg class="modeIcon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 3h6.8L19 21H5z"/><path d="M6.2 15.5h11.6M12 15.5 18.4 5"/></g></svg></button></div></div>
     <h3>Time signature</h3>
     <div class="grp">
       <div class="line"><span>Beats</span><div class="step2"><button data-act="beatsDown" aria-label="Fewer beats" data-icon="minus"></button><b class="beatsOut"></b><button data-act="beatsUp" aria-label="More beats" data-icon="plus"></button></div></div>
