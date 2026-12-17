@@ -158,7 +158,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .desk .track .lb{font-size:15px;line-height:20px;gap:8px;padding-right:16px}
 .desk .track .name{width:74px;flex:none}
 .desk .track .slider{flex:1}
-.desk .tabs{justify-content:center;padding:10px 24px calc(10px + var(--sb));background:var(--surf);border-top-width:1px}
+.barJoin{display:flex;background:var(--up);border-radius:8px}.barJoin .timeBtn{min-width:52px}.barJoin .tabs{gap:0;border-left:1px solid #454c66}.barJoin .tabs button{min-width:0;width:32px;padding:0}
+@media (max-width:1340px){.barJoin .tabs button{width:26px}.desk .tools .slider{width:68px}.desk .tools{column-gap:9px}}
 .desk.metro main{--lb:110px!important}
 @media (max-width:1023px){.desk main{--lb:216px;padding-inline:16px}.desk .track .name{width:66px;font-size:13px}.desk .track .lb{padding-right:10px;gap:6px}.desk .ms{width:28px}.desk .top,.desk .tools{padding-inline:16px}}
 
@@ -420,7 +421,7 @@ kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-
       <button class="btn sq" id="redo" data-act="redo" data-tip="Redo" aria-label="Redo" data-icon="redo"></button>
     </div>
     <div><span class="l">Time</span><button class="btn timeBtn" data-act="drop" data-v="time" aria-haspopup="dialog" aria-expanded="false" aria-label="Time signature" data-icon-after="chevron-down"><span data-out="time"></span></button></div>
-    <div><span class="l">Bars</span><div class="seg" role="group" aria-label="Bars"><button data-act="bars" data-v="1">1</button><button data-act="bars" data-v="2">2</button><button data-act="bars" data-v="3">3</button><button data-act="bars" data-v="4">4</button></div></div>
+    <div><span class="l">Bars</span><div class="barJoin" id="deskBars" role="group" aria-label="Bars"><button class="btn timeBtn" id="barsBtn" data-act="drop" data-v="bars" aria-haspopup="dialog" aria-expanded="false" aria-label="Number of bars" data-icon-after="chevron-down"><span data-out="bars"></span></button></div></div>
     <div><span class="l" data-tip="Subdivision: steps per beat">Sub</span><div class="step2"><button data-act="subDown" aria-label="Fewer subdivisions" data-icon="minus"></button><b data-out="sub">4</b><button data-act="subUp" id="subUp" aria-label="More subdivisions" data-icon="plus"></button></div></div>
     <div><span class="l">Swing</span><button class="btn timeBtn" id="swingBtn" data-act="drop" data-v="swing" aria-haspopup="dialog" aria-expanded="false" aria-label="Swing" data-icon-after="chevron-down"><span data-out="swing"></span></button></div>
     <div><span class="l">Volume</span><span data-slider="master"></span><span class="val" data-out="master"></span></div>
@@ -721,35 +722,35 @@ const KIT_MARK = {"acoustic": "afcf8b65", "rock": "aecfec89", "funk": "3599b62f"
    the bus compressor that glues the kit together [threshold, ratio, attack, release], the master EQ, and the level into the peak limiter. */
 const DESK = {"acoustic": {"room": [1941578, 19492], "send": {"kick": 0.0045, "snare": 0.0215, "clap": 0.0286, "hiTom": 0.0215, "midTom": 0.0215, "lowTom": 0.0179, "hat": 0.0081, "openHat": 0.0089, "crash": 0.0107, "ride": 0.0089, "cowbell": 0.0179}, "glue": [-13, 2.2, 0.022, 0.13], "master": [["highshelf", 9000, 0.5, 1]], "level": 0.92}, "rock": {"room": [2589098, 23086], "send": {"kick": 0.0046, "snare": 0.0219, "clap": 0.0255, "hiTom": 0.0219, "midTom": 0.0219, "lowTom": 0.0182, "hat": 0.0073, "openHat": 0.0091, "crash": 0.0109, "ride": 0.0091, "cowbell": 0.0182}, "glue": [-10, 1.6, 0.025, 0.15], "master": [], "level": 1.18}, "funk": {"room": [1446547, 9216], "send": {"kick": 0.0, "snare": 0.0037, "clap": 0.0092, "hiTom": 0.0055, "midTom": 0.0055, "lowTom": 0.0037, "hat": 0.0, "openHat": 0.0018, "crash": 0.0055, "ride": 0.0037, "cowbell": 0.0037}, "glue": [-16, 3.5, 0.01, 0.06], "master": [["peaking", 1300, 1.5, 0.8], ["highshelf", 9500, -1.5, 1]], "level": 1.0}, "jazz": {"room": [2597161, 21564], "send": {"kick": 0.0042, "snare": 0.02, "clap": 0.0233, "hiTom": 0.02, "midTom": 0.02, "lowTom": 0.0167, "hat": 0.0067, "openHat": 0.0083, "crash": 0.01, "ride": 0.0083, "cowbell": 0.0167}, "glue": [-10, 1.6, 0.025, 0.15], "master": [], "level": 1.0}, "latin": {"room": [964318, 20550], "send": {"kick": 0.0052, "snare": 0.0249, "clap": 0.029, "hiTom": 0.0249, "midTom": 0.0249, "lowTom": 0.0207, "hat": 0.0083, "openHat": 0.0104, "crash": 0.0124, "ride": 0.0104, "cowbell": 0.0207}, "glue": [-10, 1.6, 0.025, 0.15], "master": [], "level": 1.0}};
 /* ---------- Built-in beats: can't be changed or deleted. The first one loads every time the app opens ----------
-   One line per drum: x = hit, X = accent, o = ghost, . = rest, a space between beats. swing: [amount, on 8ths or 16ths] */
+   One line per drum: x = hit, X = accent, o = ghost, . = rest, a space between beats, two between bars. swing: [amount, on 8ths or 16ths] */
 const beat = (name, bpm, time, subdivisions, lines, {bars = 1, swing = [0, 8]} = {}) => Object.freeze({
   name, bpm, time, subdivisions, bars, swing:swing[0], swingOn:swing[1],
   pattern:DRUMS.map(d => [...(lines[d.sound] ?? '').replace(/ /g, '')].map(c => '.xXo'.indexOf(c)))
 });
 const BUILT_IN = [
   beat('Basic beat', 120, '4/4', 4, {kick:'x... .... x... ....', snare:'.... x... .... x...', hat:'x.x. x.x. x.x. x.x.'}),
-  beat('Rock', 120, '4/4', 4, {kick:'x... .... x.x. ....', snare:'.... X... .... X...', hat:'x.x. x.x. x.x. x.x.'}),
-  beat('Half-time rock', 140, '4/4', 4, {kick:'x... .... ..x. ....', snare:'.... .... X... ....', hat:'x.x. x.x. x.x. x.x.'}),
-  beat('Motown', 126, '4/4', 4, {kick:'x... ..x. x... ..x.', snare:'x... x... x... x...', hat:'x.x. x.x. x.x. x.x.'}),
-  beat('Funk', 100, '4/4', 4, {kick:'X..x ..x. ..x. ....', snare:'.... X..o .o.o X..o', hat:'x.x. x.x. x.x. x.x.'}),
-  beat('Disco', 118, '4/4', 4, {kick:'x... x... x... x...', snare:'.... X... .... X...', hat:'x... x... x... x...', openHat:'..x. ..x. ..x. ..x.'}),
-  beat('House', 124, '4/4', 4, {kick:'X... X... X... X...', clap:'.... x... .... x...', hat:'...x ...x ...x ...x', openHat:'..x. ..x. ..x. ..x.'}),
-  beat('Hip-hop', 90, '4/4', 4, {kick:'X... ...x ..x. ....', snare:'.... X..o .... X...', hat:'x.x. x.x. x.x. x.x.'}, {swing:[.2, 16]}),
-  beat('Trap', 140, '4/4', 4, {kick:'X... ..x. ..x. ....', clap:'.... .... X... ....', hat:'x.x. x.xx x.x. xxx.'}),
-  beat('Drum and bass', 172, '4/4', 4, {kick:'X... .... ..x. ....', snare:'.... X..o .o.. X...', hat:'x.x. x.x. x.x. x.x.'}),
-  beat('Reggae one drop', 140, '4/4', 2, {kick:'.. .. X. ..', snare:'.. .. x. ..', hat:'xx Xx xx Xx'}),
-  beat('Reggaeton', 94, '4/4', 4, {kick:'X... x... X... x...', snare:'...x ..x. ...x ..x.', hat:'x.x. x.x. x.x. x.x.'}),
-  beat('Blues shuffle', 120, '4/4', 3, {kick:'x.. ... x.. ...', snare:'..o X.o ..o X.o', hat:'x.x x.x x.x x.x'}),
-  beat('Slow blues', 90, '12/8', 1, {kick:'x.. ... x.. ..x', snare:'... X.. ... X..', hat:'xxx xxx xxx xxx'}),
-  beat('Jazz swing', 140, '4/4', 3, {kick:'o.. o.. o.. o..', snare:'... ... ..o ...', hat:'... x.. ... x..', ride:'x.. X.x x.. X.x'}),
-  beat('Jazz waltz', 150, '3/4', 3, {kick:'x.. ... ...', snare:'... ... ..o', hat:'... x.. ...', ride:'x.. x.x x..'}),
-  beat('Bossa nova', 130, '4/4', 2, {kick:'x. .x x. .x x. .x x. .x', snare:'x. .x .. x. .. x. .x ..', hat:'xx xx xx xx xx xx xx xx'}, {bars:2}),
-  beat('Samba', 100, '4/4', 4, {kick:'x..x x..x x..x x..x', lowTom:'.... X... .... X...', hat:'XooX XooX XooX XooX'}),
-  beat('Afro-Cuban 12/8', 180, '12/8', 1, {kick:'x.. ... x.. ...', hat:'x.. x.. x.. x..', cowbell:'x.x .xx .x. x.x'}),
-  beat('Country train', 110, '4/4', 4, {kick:'x... x... x... x...', snare:'ooXo ooXo ooXo ooXo'}),
-  beat('6/8 ballad', 90, '6/8', 2, {kick:'x..... ....x.', snare:'...... X.....', hat:'x.x.x. x.x.x.'}),
-  beat('5/4 groove', 130, '5/4', 2, {kick:'x. .x .. x. ..', snare:'.. .. X. .. X.', hat:'xx xx xx xx xx'}),
-  beat('7/8 groove', 140, '7/8', 2, {kick:'x... .... x.....', snare:'.... X... ....X.', hat:'x.x. x.x. x.x.x.'})
+  beat('Rock', 120, '4/4', 4, {kick:'X... .... x.x. ....  X... ..x. x.x. ....', snare:'.... X... .... X...  .... X... .... X..o', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X...', openHat:'.... .... .... ....  .... .... .... ..x.'}, {bars:2}),
+  beat('Half-time rock', 140, '4/4', 4, {kick:'X.x. .... .... ..x.  X.x. .... ..x. ....', snare:'.... .... X... ....  .... .... X... ...o', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X...', openHat:'.... .... .... ....  .... .... .... ..x.'}, {bars:2}),
+  beat('Motown', 126, '4/4', 4, {kick:'X... ..x. x... ..x.  X... ..x. x..x ..x.', snare:'x... X... x... X...  x... X... x... X..o', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X.x.'}, {bars:2}),
+  beat('Funk', 100, '4/4', 4, {kick:'X.x. ...x ..x. ....  X.x. .... ..xx ..x.', snare:'.... X..o .o.. X..o  .... X..o .o.. X...', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X...', openHat:'.... .... .... ....  .... .... .... ..x.'}, {bars:2}),
+  beat('Disco', 118, '4/4', 4, {kick:'X... x... X... x...', snare:'.... X... .... X...', hat:'xo.o xo.o xo.o xo.o', openHat:'..x. ..x. ..x. ..x.', clap:'.... x... .... x...'}),
+  beat('House', 124, '4/4', 4, {kick:'X... X... X... X...  X... X... X... X..x', clap:'.... X... .... X...  .... X... .... X...', snare:'.... .... .... ....  .... .... ...o .o..', hat:'xo.o xo.o xo.o xo.o  xo.o xo.o xo.o xo.o', openHat:'..x. ..x. ..x. ..x.  ..x. ..x. ..x. ..x.'}, {bars:2, swing:[.1, 16]}),
+  beat('Hip-hop', 90, '4/4', 4, {kick:'X... ...x ..x. ....  X.x. ...x .xx. ....', snare:'.... X..o .o.. X...  .... X..o .... X.o.', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X...', openHat:'.... .... .... ....  .... .... .... ..x.'}, {bars:2, swing:[.2, 16]}),
+  beat('Trap', 140, '4/4', 4, {kick:'X... ..x. .... ..x.  X... ...x ..x. ....', clap:'.... .... X... ....  .... .... X... ....', snare:'.... .... x... ....  .... .... x... ...o', hat:'X.x. X.x. Xxxx X.x.  X.x. Xxx. X.x. Xxxx'}, {bars:2}),
+  beat('Drum and bass', 172, '4/4', 4, {kick:'X... .... ..x. ....  X.x. .... ..x. ....', snare:'.... X..o .o.. X...  .... X..o .o.o X..o', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X...', openHat:'.... .... .... ....  .... .... .... ..x.'}, {bars:2}),
+  beat('Reggae one drop', 140, '4/4', 2, {kick:'.. .. X. ..  .. .. X. ..', snare:'.. .. X. ..  .. .o X. ..', hat:'Xx Xx Xx Xx  Xx Xx Xx X.', openHat:'.. .. .. ..  .. .. .. .x'}, {bars:2, swing:[.2, 8]}),
+  beat('Reggaeton', 94, '4/4', 4, {kick:'X... x... X... x...  X... x... X... x..x', snare:'...X ..x. ...X ..x.  ...X ..x. ...X ..x.', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X.xx'}, {bars:2}),
+  beat('Blues shuffle', 120, '4/4', 3, {kick:'X.. ... X.. ...  X.. ... X.x ...', snare:'..o X.o ..o X.o  ..o X.o ..o X..', hat:'X.x X.x X.x X.x  X.x X.x X.x X..', openHat:'... ... ... ...  ... ... ... ..x'}, {bars:2}),
+  beat('Slow blues', 90, '12/8', 1, {kick:'X.. ..x x.. ...  X.. ..x x.. ..x', snare:'... X.. ... X..  ... X.. ..o X.o', hat:'Xxx Xxx Xxx Xxx  Xxx Xxx Xxx Xxx'}, {bars:2}),
+  beat('Jazz swing', 140, '4/4', 3, {kick:'o.. o.. o.. o..  o.. o.. o.. o.x', snare:'... ..o ... ...  ... ... ..o o..', hat:'... x.. ... x..  ... x.. ... x..', ride:'x.. X.x x.. X.x  x.. X.x x.. X.x'}, {bars:2}),
+  beat('Jazz waltz', 150, '3/4', 3, {kick:'x.. ... ...  x.. ... ..o', snare:'... ..o ...  ... ... o..', hat:'... x.. ...  ... x.. ...', ride:'X.. x.x x..  X.. x.. x.x'}, {bars:2}),
+  beat('Bossa nova', 130, '4/4', 2, {kick:'X. .x x. .x  X. .x x. .x', snare:'x. .x .. x.  .. x. .x ..', hat:'Xx Xx Xx Xx  Xx Xx Xx Xx'}, {bars:2}),
+  beat('Samba', 100, '4/4', 4, {kick:'x..x x..x x..x x..x', snare:'o.o. oo.o .o.o o.o.', lowTom:'.... X... .... X...', hat:'XooX XooX XooX XooX'}),
+  beat('Afro-Cuban 12/8', 180, '12/8', 1, {kick:'X.. ... x.. ...', hat:'x.. x.. x.. x..', cowbell:'X.x .xx .x. x.x', hiTom:'..x ... ..x ...', lowTom:'... ... ... .xx'}),
+  beat('Country train', 110, '4/4', 4, {kick:'X... x... X... x...  X... x... X... x...', snare:'ooXo ooXo ooXo ooXo  ooXo ooXo ooXo XoXX', hat:'.... x... .... x...  .... x... .... x...'}, {bars:2}),
+  beat('6/8 ballad', 90, '6/8', 2, {kick:'X..... ....x.  X...x. ....x.', snare:'...... X.....  ...... X....o', hat:'X.x.x. X.x.x.  X.x.x. X.x...', openHat:'...... ......  ...... ....x.'}, {bars:2}),
+  beat('5/4 groove', 130, '5/4', 2, {kick:'X. .x .. x. ..  X. .x .. xx ..', snare:'.. .. X. .. X.  .. .. X. .o X.', hat:'Xx Xx Xx Xx Xx  Xx Xx Xx Xx X.', openHat:'.. .. .. .. ..  .. .. .. .. .x'}, {bars:2}),
+  beat('7/8 groove', 140, '7/8', 2, {kick:'X... .... x.....  X... ..x. x.....', snare:'.... X... ....X.  .... X..o ....X.', hat:'X.x. X.x. X.x.x.  X.x. X.x. X.x.x.'}, {bars:2})
 ];
 const BASIC = BUILT_IN[0];
 
@@ -942,7 +943,7 @@ const prepare = async kit => {
 const prepareNow = () => { if (isReady(S.kit)) heard = S.kit; deskOf(getAudio(), heard); if (!recorded.has(heard)) S.pattern.forEach((r, t) => r.some(Boolean) && soundOf(heard, DRUMS[t].sound)); };
 const samples = new Map();              // custom kit id -> Map(slot -> AudioBuffer)
 const kitSamples = id => samples.get(id) ?? samples.set(id, new Map()).get(id);
-const HIT = [0, 1, 1.5, .3], DESK_HIT = [0, 1, 1.7, .2];   // off, hit, accent, ghost. Wider on the acoustic kits, whose compressor narrows it again
+const HIT = [0, 1, 1.5, .2], DESK_HIT = [0, 1, 1.7, .16];   // off, hit, accent, ghost. Wider on the acoustic kits, whose compressor narrows it again
 const SOFT = {kick:900, snare:3800, clap:2600, cowbell:2600, hiTom:1500, midTom:1200, lowTom:900};   // ghosts are darker as well as quieter; cymbals 7000
 /* An acoustic kit's own bus: dry drums and reverb together into a compressor, then the limiter. One per kit in use. */
 const desks = new WeakMap();
@@ -976,7 +977,7 @@ const deskOf = (ctx, kit) => {
   verb.connect(c); let end = c;
   for (const [type, f, gain, q] of master) { const e = ctx.createBiquadFilter(); e.type = type; e.frequency.value = f; e.gain.value = gain; e.Q.value = q; end = end.connect(e); }
   const top = ctx.createDynamicsCompressor(); Object.entries({threshold:-2.5, knee:0, ratio:20, attack:.001, release:.08}).forEach(([k, v]) => top[k].value = v);   // catches the peaks cleanly, so nothing has to be clipped
-  const lift = ctx.createGain(); lift.gain.value = level; end.connect(lift).connect(top).connect(out).connect(bus(ctx)); out.gain.value = .95;
+  const lift = ctx.createGain(); lift.gain.value = level * (BALANCE[kit]?.level ?? 1); end.connect(lift).connect(top).connect(out).connect(bus(ctx)); out.gain.value = .95;
   for (const d in send) { sends[d] = ctx.createGain(); sends[d].gain.value = send[d]; sends[d].connect(verb); }
   const desk = {kit, in:c, sends, out}; desks.set(ctx, desk); return desk;
 };
@@ -987,6 +988,21 @@ const playSample = (ctx, buffer, gain, at, cut, desk, drum) => {
   if (desk) { g.connect(desk.in); g.connect(desk.sends[drum]); } else g.connect(bus(ctx));
   made.push(g); s.start(at); return g;
 };
+/* Volumes only, set by measuring every drum: `level` makes all kits equally loud, the rest balances the drums inside a kit.
+   A kit with its own desk takes its level after the compressor, so its sound doesn't change. `soft` quietens the snare's ghost notes. */
+const BALANCE = {
+  '808':{level:.57, kick:1.10, hat:2.40, openHat:1.84, clap:2.26, cowbell:1.93, hiTom:.88, midTom:.82, lowTom:.88, crash:1.37, ride:1.05},
+  acoustic:{level:1.28, clap:1.81, cowbell:1.09, hiTom:.88, midTom:.84, lowTom:.86, crash:.81, ride:.87},
+  rock:{level:1.17, hat:1.34, openHat:1.27, clap:1.83, cowbell:1.28, crash:1.29, ride:1.23},
+  funk:{level:1.15, kick:.98, snare:1.06, hat:.91, openHat:.58, clap:1.48, cowbell:.84, hiTom:.67, midTom:.73, lowTom:.73, ride:.69, soft:.5},
+  jazz:{level:1.10, kick:.85, snare:1.17, hat:1.46, openHat:1.22, clap:1.91, cowbell:1.34, lowTom:1.11, crash:1.06, ride:2.17},
+  latin:{level:1.05, kick:1.06, hat:1.68, openHat:1.16, clap:1.97, cowbell:1.43, crash:1.08, ride:1.45},
+  tr808:{level:.99, kick:.72, snare:1.75, hat:1.38, openHat:.86, clap:1.63, hiTom:.85, midTom:.80, lowTom:.70, crash:.80, ride:.55},
+  tr909:{level:1.01, snare:1.13, hat:1.41, clap:1.63, hiTom:.69, midTom:.81, lowTom:.69, crash:.66, ride:.51},
+  linn:{level:.89, kick:1.13, snare:1.06, hat:1.55, clap:1.73, hiTom:.83, midTom:.77, lowTom:.74, crash:.65, ride:.58},
+  cr78:{level:1.70, kick:.60, snare:1.05, hat:1.22, openHat:.47, clap:2.01, cowbell:.51, midTom:1.24, lowTom:.43, crash:.40, ride:.40}
+};
+const volumeOf = (kit, drum) => { const b = BALANCE[REC[kit] ? kit : DEFAULT_KIT]; return (b?.[drum] ?? 1) * (DESK[kit] ? 1 : b?.level ?? 1); };
 /* Plays every drum due on one step. Used live and for the WAV export. */
 const playDrums = (ctx, choke, step, at, kit) => {
   S.pattern.forEach((row, t) => {
@@ -995,13 +1011,13 @@ const playDrums = (ctx, choke, step, at, kit) => {
     const vol = S.master * S.vols[t], soft = hit === 3 ? SOFT[drum] ?? 7000 : 0;
     if (isCustom(kit)) {
       const own = kitSamples(kit), accent = hit === 2 && own.get(t + ACCENT_SLOT);
-      if (accent) return playSample(ctx, accent, vol, at);
-      if (own.get(t)) return playSample(ctx, own.get(t), vol * .75 * HIT[hit], at, soft);
+      if (accent) return playSample(ctx, accent, vol * volumeOf(kit), at);
+      if (own.get(t)) return playSample(ctx, own.get(t), vol * .75 * volumeOf(kit) * HIT[hit], at, soft);
     }
     const rec = recorded.get(kit)?.[drum], takes = rec && ((hit === 3 ? rec.g : hit === 2 && rec.a) || rec.n);   // real soft, normal and hard hits, taking turns
     const isHat = (drum === 'hat' || drum === 'openHat') && !KITS[kit]?.free;
     if (isHat && choke.node) { choke.node.gain.setValueAtTime(choke.level, at); choke.node.gain.linearRampToValueAtTime(0, at + .025); choke.node = null; }   // any hat stops the open one
-    const level = vol * .95 * MIX[drum] * (rec && DESK[kit] ? DESK_HIT : HIT)[hit] * (rec?.gain ?? 1);
+    const level = vol * .95 * MIX[drum] * volumeOf(kit, drum) * (rec && DESK[kit] ? DESK_HIT : HIT)[hit] * (hit === 3 && drum === 'snare' && BALANCE[kit]?.soft || 1) * (rec?.gain ?? 1);
     const node = playSample(ctx, takes ? takes[row.slice(0, step).filter(Boolean).length % takes.length] : soundOf(kit, drum), level, at, rec?.g ? 0 : soft, rec && deskOf(ctx, kit), drum);
     if (isHat && drum === 'openHat') { choke.node = node; choke.level = level; }
   });
@@ -1235,7 +1251,7 @@ const paint = () => {
   setIcon($('layout'), S.byTrack ? 'monitor' : 'smartphone'); $('layout').dataset.tip = S.byTrack ? 'Run steps down' : 'Run steps across';
   all('[data-act="paste"]', b => b.disabled = !S.clip);
   const tabs = $('barTabs'); tabs.hidden = S.bars === 1;
-  if (tabs.childElementCount !== S.bars || tabs.dataset.l !== L) { tabs.dataset.l = L; tabs.innerHTML = Array.from({length:S.bars}, (_, i) => `<button data-act="page" data-bar="${i}" aria-label="Bar ${i + 1}">${L === 'land' ? '' : 'Bar '}${i + 1}</button>`).join(''); }
+  if (tabs.childElementCount !== S.bars || tabs.dataset.l !== L) { tabs.dataset.l = L; tabs.innerHTML = Array.from({length:S.bars}, (_, i) => `<button data-act="page" data-bar="${i}" aria-label="Bar ${i + 1}">${i + 1}</button>`).join(''); }
   paintTiles(); lastFirst = -1; paintStep();
 };
 const changed = () => { paint(); autosave(); };
@@ -1416,6 +1432,13 @@ const KEYS = {                           // letter -> what it does; a star marks
   'k*':() => openMenu([...document.querySelectorAll('[data-act=kit]')].find(el => el.offsetParent) ?? $('kit')), 'r*':() => ACT.rhythms(), x:() => ACT.mixer(), s:() => ACT.settings()
 };
 const CMD_KEYS = {z:e => ACT[e.shiftKey ? 'redo' : 'undo'](), y:() => ACT.redo(), 'c*':() => { ACT.copy(); toast(S.bars > 1 ? `Bar ${viewBar() + 1} copied` : 'Bar copied'); }, 'v*':() => S.clip && ACT.paste(), 's*':() => ACT.saveFile(), 'e*':() => ACT.wav()};
+/* Enter confirms a window: Save, Delete or Done. Esc cancels or closes it, which browsers do by themselves.
+   A button reached with Tab still gets its own Enter. */
+const onButton = e => e.target.matches('button:focus-visible,a');
+window.addEventListener('keydown', e => {
+  const d = [...document.querySelectorAll('dialog[open]')].pop(); if (!d || e.key !== 'Enter' || e.defaultPrevented || e.repeat || e.target.tagName === 'INPUT' || onButton(e) || !$('menu').hidden) return;
+  e.preventDefault(); (d.querySelector('#kitSave,#delYes,.done')).click();
+});
 window.addEventListener('keydown', e => {
   if (e.defaultPrevented || /INPUT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]') || !$('menu').hidden) return;
   if (!$('pad').hidden) {                // a keyboard connected to an iPad works too
@@ -1430,6 +1453,7 @@ window.addEventListener('keydown', e => {
     e.preventDefault(); if (!e.repeat || key === 'z' || key === 'y') act(e); return;
   }
   if (e.key === 'Escape') { closeDrop(); $('big').hidden = true; return; }
+  if (dropKind && e.key === 'Enter') { if (!onButton(e)) closeDrop(); return; }
   const digit = /^(?:Digit|Numpad)([1-4])$/.exec(e.code)?.[1], jump = e.shiftKey ? 10 : 1;
   const act = e.key === '?' || (e.code === 'Slash' && e.shiftKey) ? () => open('keysDlg')
     : digit ? () => e.shiftKey ? setBars(+digit) : toBar(digit - 1)
@@ -1441,7 +1465,8 @@ window.addEventListener('keydown', e => {
 });
 const keyRows = (title, rows) => `<section><h3>${title}</h3><div class="grp">${rows.map(([name, ...keys]) => `<div class="line"><span>${name}</span>${keys.map(k => `<kbd>${k}</kbd>`).join('')}</div>`).join('')}</div></section>`;
 $('keyList').innerHTML = '<div>' + keyRows('Play', [['Play or stop', 'Space'], ['Tempo up or down', '↑', '↓'], ['Tempo by 10', SHIFT + '↑', SHIFT + '↓'], ['Tap tempo', 'T', 'Enter'], ['Count-in', 'C'], ['Drums or metronome', 'M']])
-  + keyRows('Sounds', [['Previous or next kit', '[', ']'], ['Choose a kit', 'K'], ['Mixer', 'X']]) + '</div><div>'
+  + keyRows('Sounds', [['Previous or next kit', '[', ']'], ['Choose a kit', 'K'], ['Mixer', 'X']])
+  + keyRows('In a window', [['Save or confirm', 'Enter'], ['Cancel or close', 'Esc']]) + '</div><div>'
   + keyRows('Beat', [['Previous or next bar', '←', '→'], ['Go to bar', '1 – 4'], ['Number of bars', SHIFT + '1 – 4'], ['Copy bar', CMD + 'C'], ['Paste bar', CMD + 'V'], ['Undo', CMD + 'Z'], ['Redo', (MAC ? '⇧⌘' : 'Ctrl Shift ') + 'Z'], ['Clear pattern', SHIFT + (MAC ? '⌫' : 'Backspace')]])
   + keyRows('Open and save', [['My Rhythms', 'R'], ['Settings', 'S'], ['Big Beat view', 'B'], ['Save rhythm file', CMD + 'S'], ['Export as WAV', CMD + 'E'], ['This list', '?']]) + '</div>';
 /* Button tips show their key */
@@ -1694,7 +1719,7 @@ const arrange = () => {
   if (!$('bpmInput').hidden) return;    // the iPhone keyboard is up: leave the layout alone
   closeDrop(); closePad();
   L = short.matches ? 'land' : narrow.matches ? 'phone' : 'desk';
-  if (L === 'land') $('barBox').append($('barTabs')); else $('app').append($('barTabs'));
+  $(L === 'land' ? 'barBox' : L === 'desk' ? 'deskBars' : 'app').append($('barTabs'));
   if (L !== 'land') S.at = Math.min(S.at, total() - 1);
   paint();
 };
