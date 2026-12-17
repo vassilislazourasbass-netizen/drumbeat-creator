@@ -85,6 +85,10 @@ h1 span{font-weight:400;color:var(--mut)}
 .keys .set{background:var(--blue);font-size:16px}
 @media (max-height:360px){.keys button{height:40px}}
 
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--sb));z-index:70;background:var(--txt);color:var(--bg);font-weight:600;padding:10px 16px;border-radius:10px;white-space:nowrap;box-shadow:0 8px 24px rgb(0 0 0/.5);animation:fade .15s}
+.hist{display:flex}.desk .acts .hist{display:none}
+#drop .act{border-radius:8px}#drop .act+.act{border-top:1px solid #454c66;border-radius:0}
+
 /* Beat previews (phone) */
 .tiles{display:none}
 .tiles .scroll{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -134,8 +138,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .desk #bigBtn{background:var(--up)}
 .desk #setBtn,.desk #mixBtn{display:none}
 .desk #tempoSlider{width:80px}.desk #kit{width:136px}
-.desk .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 24px;background:var(--surf);border-bottom-width:1px}
-.desk .tools>div{display:flex;align-items:center;gap:8px}
+.desk .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 11px;padding:10px 24px;background:var(--surf);border-bottom-width:1px}
+.desk .tools>div{display:flex;align-items:center;gap:6px}
 .desk .tools label,.desk .tools .l{font-size:13px;color:var(--mut)}
 .desk .tools .seg button{padding:0;width:32px}
 .desk .tools .slider{width:84px}
@@ -216,12 +220,15 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .chips button[aria-pressed=true],#drop .chips button[aria-pressed=true]{background:var(--blue);color:#fff}
 .timeBtn{padding:0 8px 0 12px;gap:4px;min-width:72px}.timeBtn .icon{width:16px;height:16px}.timeBtn[aria-expanded=true]{background:var(--blue)}
 
+@media (max-width:374px){.phone h1{font-size:14px;letter-spacing:.04em}.phone .acts{gap:0}.phone .hist .btn{width:38px}}
+
 /* iPhone, sideways */
 .land .top{display:flex;align-items:center;gap:8px;padding:6px 16px;flex:none}
 .land .acts{order:3;gap:8px}.land h1,.land .kitRow{display:none}
 .land .trans{gap:8px}
 .land .play{width:60px}
 .land #tap{padding:0 12px}
+.land .hist{background:var(--up);border-radius:8px}.land .hist .btn{width:40px}.land .quick [data-v=sub]{display:none}.land .bpm small{display:none}
 .land .tabs{gap:0}.land .tabs button{min-width:28px;padding:0 8px}
 .land main{--lb:80px;padding:0 16px calc(8px + var(--sb)*.6);gap:3px}
 .land .rows{gap:3px}
@@ -229,12 +236,13 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .land .pads{display:flex;flex:1}
 .land .beat{margin-left:5px}
 .land .down .step,.land .down .rows{gap:2px}
-@container bar (max-width:822px){.land .bpm small{display:none}.land .top,.land .acts,.land .trans{gap:6px}.land .qb{width:47px}.land .play{width:52px}.land .tempo>button{width:38px}.land #tap{padding:0 9px}}
-@container bar (max-width:780px){.land .quick [data-v=sub]{display:none}}
+@container bar (max-width:822px){.land #bigBtn{display:none}.land .top,.land .acts,.land .trans{gap:6px}.land .qb{width:47px}.land .play{width:52px}.land .tempo>button{width:38px}.land #tap{padding:0 9px}}
+@container bar (max-width:780px){.land #mixBtn{display:none}}
 @container bar (min-width:822.1px) and (max-width:880px){.land .top,.land .acts,.land .trans{gap:6px}.land .qb{width:48px}.land .tempo>button{width:40px}.land #tap{padding:0 8px}}
 @container bar (min-width:690.1px) and (max-width:725px){.land .quick [data-v=swing]{display:none}}
-@container bar (max-width:690px){.land #bigBtn{display:none}.land #tap{display:none}}
-@container bar (max-width:600px){.land .quick [data-v=swing]{display:none}.land .bpm{padding:0 3px}.land .tempo>button{width:35px}}
+@container bar (max-width:690px){.land #tap{display:none}}
+@container bar (max-width:880px){.land .hist .btn{width:36px}}
+@container bar (max-width:600px){.land #rhyBtn{display:none}.land .quick [data-v=swing]{display:none}.land .bpm{padding:0 3px}.land .tempo>button{width:35px}}
 
 /* Kit menu and tips */
 #menuBack{position:fixed;inset:0;z-index:49}
@@ -307,6 +315,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
   <div class="top">
     <div class="acts">
       <h1>DRUMBEAT<span> CREATOR</span></h1>
+      <div class="hist" role="group" aria-label="History"><button class="btn sq" data-act="undo" aria-label="Undo" data-icon="undo"></button><button class="btn sq" data-act="redo" aria-label="Redo" data-icon="redo"></button></div>
       <button class="btn sq" id="bigBtn" data-act="big" data-tip="Big Beat view" aria-label="Big Beat view" data-icon="maximize2"></button>
       <button class="btn sq" id="rhyBtn" data-act="rhythms" aria-label="My Rhythms" data-icon="list"><span>My Rhythms</span></button>
       <button class="btn sq" id="setBtn" data-act="settings" aria-label="Beat settings" data-icon="tune"></button>
@@ -339,7 +348,9 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
     <div>
       <button class="btn sq drumOnly" id="copy" data-act="copy" data-tip="Copy current bar" aria-label="Copy current bar" data-icon="copy"></button>
       <button class="btn sq drumOnly" id="paste" data-act="paste" data-tip="Paste to current bar" aria-label="Paste to current bar" data-icon="clipboard"></button>
-      <button class="btn sq" id="clear" data-act="clear" data-tip="Clear pattern" aria-label="Clear pattern" data-icon="rotate-ccw"></button>
+      <button class="btn sq" id="clear" data-act="clear" data-tip="Clear pattern" aria-label="Clear pattern" data-icon="trash"></button>
+      <button class="btn sq" id="undo" data-act="undo" data-tip="Undo" aria-label="Undo" data-icon="undo"></button>
+      <button class="btn sq" id="redo" data-act="redo" data-tip="Redo" aria-label="Redo" data-icon="redo"></button>
     </div>
     <div><span class="l">Time</span><button class="btn timeBtn" data-act="drop" data-v="time" aria-haspopup="dialog" aria-expanded="false" aria-label="Time signature" data-icon-after="chevron-down"><span data-out="time"></span></button></div>
     <div><span class="l">Bars</span><div class="seg" role="group" aria-label="Bars"><button data-act="bars" data-v="1">1</button><button data-act="bars" data-v="2">2</button><button data-act="bars" data-v="3">3</button><button data-act="bars" data-v="4">4</button></div></div>
@@ -348,9 +359,8 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
     <div><span class="l">Volume</span><span data-slider="master"></span><span class="val" data-out="master"></span></div>
     <div class="files">
       <button class="btn sq" id="layout" data-act="turn" aria-label="Turn the grid" data-icon="monitor"></button>
-      <button class="btn sq drumOnly" id="saveFile" data-act="saveFile" data-tip="Save rhythm" aria-label="Save rhythm" data-icon="download"></button>
-      <button class="btn sq drumOnly" id="loadFile" data-act="loadFile" data-tip="Load rhythm" aria-label="Load rhythm" data-icon="upload"></button>
-      <button class="btn drumOnly" id="wav" data-act="wav">Export WAV</button>
+      <button class="btn sq drumOnly" id="loadFile" data-act="loadFile" data-tip="Load rhythm" aria-label="Load rhythm" data-icon="folder"></button>
+      <button class="btn drumOnly" id="share" data-act="drop" data-v="share" aria-haspopup="dialog" aria-expanded="false" data-icon="share">Share</button>
     </div>
   </div>
 
@@ -377,10 +387,12 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
 <div id="menuBack" hidden></div>
 <div id="menu" role="listbox" tabindex="-1" aria-label="Drum kit" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
+<div id="toast" role="status" hidden></div>
 
 <dialog id="setDlg" aria-label="Beat settings">
   <div class="sh"><h2>Beat settings</h2><button class="done" data-act="close">Done</button></div>
   <div class="body">
+    <div class="landOnly grp"><button class="act" data-act="bigFromSettings" data-icon="maximize2"><span>Big Beat view</span></button></div>
     <div class="landOnly"><h3>Mode</h3><div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums">Drums</button><button data-act="mode" data-v="metronome">Metronome</button></div></div>
     <h3>Time signature</h3>
     <div class="grp">
@@ -404,15 +416,21 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
         <button class="act" data-act="kit" data-icon="wave" data-icon-after="chevron-right"><span>Drum kit</span><em data-out="kit"></em></button>
         <button class="act kitOnly" data-act="editKit" data-icon="pencil" data-icon-after="chevron-right"><span data-out="editKit">Edit kit</span></button>
       </div>
-      <h3>Save and share</h3>
+      <h3>Share</h3>
+      <div class="grp">
+        <button class="act" data-act="shareLink" id="sendLink" data-icon="share"><span>Send link</span></button>
+        <button class="act" data-act="copyLink" data-icon="link"><span>Copy link</span></button>
+        <button class="act" data-act="shareWav" id="sendWav" data-icon="file-audio"><span>Send audio</span></button>
+      </div>
+      <h3>Save</h3>
       <div class="grp">
         <button class="act" data-act="rhythms" data-icon="list" data-icon-after="chevron-right"><span>My Rhythms</span><em data-out="count"></em></button>
         <button class="act" data-act="saveFile" data-icon="download"><span>Save rhythm file</span></button>
-        <button class="act" data-act="loadFile" data-icon="upload"><span>Load rhythm file</span></button>
+        <button class="act" data-act="loadFile" data-icon="folder"><span>Load rhythm file</span></button>
         <button class="act" data-act="wav" data-icon="file-audio"><span>Export as WAV</span></button>
       </div>
     </div>
-    <button class="btn wide" data-act="clear" data-icon="rotate-ccw">Clear pattern</button>
+    <button class="btn wide" data-act="clear" data-icon="trash">Clear pattern</button>
   </div>
 </dialog>
 
@@ -447,6 +465,11 @@ const $ = id => document.getElementById(id);
 
 /* ---------- Icons: Lucide, ISC licence (lucide.dev) ---------- */
 const ICONS = {
+  folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
+  share:'<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   mixer:'<path d="M5 21v-7M5 10V3M12 21v-9M12 8V3M19 21v-5M19 12V3M2 14h6M9 8h6M16 16h6"/>',
   tune:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   list:'<path d="M3 6h12M3 12h12M3 18h7"/><circle cx="17" cy="18" r="3"/><path d="M20 18V8l2 1"/>',
@@ -871,6 +894,7 @@ const paint = () => {
   out('time', S.time); press('type', G().type);
   if (dropKind === 'time' && $('dropSlider')?.dataset.most !== String(maxSub(S.time)) && L === 'land') fillDrop(), press('type', G().type);   // longer bars allow fewer steps
   all('.beatsOut', el => el.textContent = G().beats); all('[data-act="beatsDown"]', b => b.disabled = G().beats === 1); all('[data-act="beatsUp"]', b => b.disabled = G().beats === TYPES[G().type].most); press('swingOn', unit); all('[data-act="swingOn"]', b => b.disabled = !can[b.dataset.v]);
+  all('[data-act="undo"]', b => b.disabled = !past.length); all('[data-act="redo"]', b => b.disabled = !future.length);
   if (dropKind) { $('dropVal').textContent = DROPS[dropKind].text(); dropDraw?.(); }
   out('bars', S.bars); out('count', rhythms.length ? rhythms.length + ' saved' : '');
   press('mode', S.metronome ? 'metronome' : 'drums'); press('bars', S.bars); press('dir', S.byTrack ? 'across' : 'down');
@@ -884,37 +908,60 @@ const paint = () => {
 const changed = () => { paint(); autosave(); };
 
 /* ---------- Controls ---------- */
-const setBpm = v => { S.bpm = clamp(Math.round(v), 10, 320); changed(); };
+const setBpm = v => { v = clamp(Math.round(v), 10, 320); if (v !== S.bpm) { remember('bpm'); S.bpm = v; } changed(); };
+const setSwing = v => { if (v !== S.swing) { remember('swing'); S.swing = v; } changed(); };
 /* Changing time signature, subdivision or bars re-fits the beat. It is always worked out from the last beat you
    edited or loaded (src), so trying other settings and coming back loses nothing. Any edit starts a new src. */
-let src = null;
-const regrid = next => {
+let src = null, want = null;
+/* Puts new values in place and keeps the view, and playback, at the same moment in the bar */
+const swapGrid = fill => {
   const old = G(), v = viewStep(), bar = Math.floor(v / old.steps), pulse = old.group[v % old.steps];
-  src ??= {grid:old, pattern:S.pattern.map(r => [...r]), clicks:S.clicks.map(r => [...r])};
-  Object.assign(S, next);
-  const g = G();
-  S.pattern = adapt(src.pattern, src.grid, g, S.bars); S.clicks = S.ownClicks ? adapt(src.clicks, src.grid, g, S.bars, true) : clickBars(g, S.bars);
-  S.at = Math.min(bar, S.bars - 1) * g.steps + g.starts[Math.min(pulse, g.starts.length - 1)];
-  if (S.playing) {                      // keep playing from the same moment in the bar
+  fill(old); const g = G();
+  if (S.bars > 0 && (g !== old || S.at >= total())) S.at = Math.min(bar, S.bars - 1) * g.steps + g.starts[Math.min(pulse, g.starts.length - 1)];
+  if (S.playing && (g !== old || nextStep >= total())) {
     const at8 = nextStep % old.steps / old.per8, b = Math.floor(nextStep / old.steps), i = Math.min(g.steps, Math.ceil(at8 * g.per8 - 1e-6));
     nextTime += Math.max(0, i / g.per8 - at8) * 30 / S.bpm; nextStep = (b * g.steps + i) % total();
     marks.forEach(clearTimeout); marks.clear(); S.step = (nextStep - 1 + total()) % total();
   }
   changed();
 };
+const regrid = (kind, next) => {
+  remember(kind);
+  swapGrid(old => {
+    src ??= {grid:old, pattern:S.pattern.map(r => [...r]), clicks:S.clicks.map(r => [...r])};
+    Object.assign(S, next);
+    S.pattern = adapt(src.pattern, src.grid, G(), S.bars); S.clicks = S.ownClicks ? adapt(src.clicks, src.grid, G(), S.bars, true) : clickBars(G(), S.bars);
+  });
+};
+
+/* Undo and redo cover the beat: pads, clear, paste, loading, tempo, swing, time signature, subdivision and bars.
+   Dragging a slider or tapping + several times in a row counts as one change. */
+const past = [], future = []; let lastKind = '', lastAt = 0;
+const KEEP = ['bpm', 'time', 'sub', 'bars', 'swing', 'swingOn', 'ownClicks'];
+const snap = mode => ({...Object.fromEntries(KEEP.map(k => [k, S[k]])), pattern:S.pattern.map(r => [...r]), clicks:S.clicks.map(r => [...r]), src, want, mode});
+const remember = kind => {
+  const now = Date.now(), same = kind && kind === lastKind && now - lastAt < 1000; lastKind = kind; lastAt = now;
+  if (same) return;
+  past.push(snap(S.metronome)); if (past.length > 200) past.shift(); future.length = 0;
+};
+const travel = (from, to) => {
+  const s = from.pop(); if (!s) return;
+  if (s.mode !== S.metronome) { stop(); S.metronome = s.mode; }       // show the change where it was made
+  to.push(snap(s.mode)); lastKind = '';
+  swapGrid(() => { for (const k of KEEP) S[k] = s[k]; S.pattern = s.pattern; S.clicks = s.clicks; src = s.src; want = s.want; });
+};
 /* The note length you chose is kept when the beat type changes: 4 steps per quarter is 2 per 8th. If a long bar
    can't fit it, the steps get coarser, and come back when there's room again. */
-let want = null;
-const subFor = time => {
+const subFor = (time, want) => {
   const d = split(time)[1], most = maxSub(time); let sub = Math.max(1, Math.round(want.sub * want.type / d));
   while (sub > most) sub = sub % 2 ? sub - 1 : sub / 2;
   return sub;
 };
-const setSub = v => { v = clamp(v, 1, maxSub(S.time)); if (v !== S.sub) { want = {sub:v, type:G().type}; regrid({sub:v}); } };
-const setBars = v => { if (v !== S.bars) regrid({bars:v}); };
+const setSub = v => { v = clamp(v, 1, maxSub(S.time)); if (v !== S.sub) { const w = {sub:v, type:G().type}; regrid('sub', {sub:v}); want = w; } };
+const setBars = v => { if (v !== S.bars) regrid('bars', {bars:v}); };
 const setTime = (n, d) => {
   const time = clamp(n, 1, TYPES[d].most) + '/' + d; if (time === S.time) return;
-  want ??= {sub:S.sub, type:G().type}; regrid({time, sub:subFor(time)});
+  const w = want ?? {sub:S.sub, type:G().type}; regrid('time', {time, sub:subFor(time, w)}); want = w;
 };
 let taps = [];
 const tapTempo = () => {
@@ -929,14 +976,16 @@ const TYPE_CHIPS = chips('type', Object.entries(TYPES).map(([d, t]) => [d, `<b>$
 all('.typeChips', el => el.innerHTML = TYPE_CHIPS); all('.swingChips', el => el.innerHTML = SWING_CHIPS);
 const count = n => Array.from({length:n}, (_, i) => i + 1);
 const DROPS = {
-  swing:{label:'Swing', text:() => Math.round(S.swing * 200) + '%', slider:() => ({label:'Swing', min:0, max:.5, step:.01, get:() => S.swing, set:v => { S.swing = v; changed(); }}), ticks:() => [0, 50, 100], chips:SWING_CHIPS},
+  swing:{label:'Swing', text:() => Math.round(S.swing * 200) + '%', slider:() => ({label:'Swing', min:0, max:.5, step:.01, get:() => S.swing, set:setSwing}), ticks:() => [0, 50, 100], chips:SWING_CHIPS},
   bars:{label:'Bars', text:() => S.bars, slider:() => ({label:'Bars', min:1, max:4, step:1, get:() => S.bars, set:setBars}), ticks:() => count(4)},
   sub:{label:'Subdivision', text:() => S.sub + ' per beat', slider:() => ({...SUB, max:maxSub(S.time)}), ticks:() => count(maxSub(S.time))},
+  share:{label:'Share beat', text:() => '', slider:() => null, list:() => [['shareLink', 'share', 'Send link', !!navigator.share], ['copyLink', 'link', 'Copy link', 1], ['saveFile', 'download', 'Save rhythm file', 1], ['wav', 'file-audio', 'Export as WAV', 1]].filter(r => r[3]).map(([act, pic, name]) => `<button class="act" data-act="${act}">${icon(pic)}<span>${name}</span></button>`).join('')},
   time:{label:'Time signature', text:() => S.time, top:true, slider:() => L === 'land' && {...SUB, max:maxSub(S.time)}, ticks:() => count(maxSub(S.time))}
 };
 const closeDrop = () => { if (!dropKind) return; dropKind = ''; $('drop').hidden = true; all('[data-act="drop"]', b => b.setAttribute('aria-expanded', false)); };
 const fillDrop = () => {
   const d = DROPS[dropKind], bar = d.slider(), host = document.createElement('span'), box = $('dropBody');
+  if (d.list) { dropDraw = null; box.innerHTML = d.list(); return; }
   box.innerHTML = (d.top ? `<div class="beatsRow"><span>Beats in a bar</span><div class="step2"><button data-act="beatsDown" aria-label="Fewer beats">${icon('minus')}</button><b class="beatsOut"></b><button data-act="beatsUp" aria-label="More beats">${icon('plus')}</button></div></div><div class="chips four type" role="group" aria-label="Beat type">${TYPE_CHIPS}</div>` : '') + (d.top && bar ? '<p>Subdivision</p>' : '') + '<i></i>' + (bar ? `<div class="ticks" aria-hidden="true">${d.ticks().map(t => `<span>${t}</span>`).join('')}</div>` : '') + (d.chips ? `<div class="chips">${d.chips}</div>` : '');
   dropDraw = null; if (!bar) return box.querySelector('i').remove();
   host.id = 'dropSlider'; host.dataset.most = bar.max; host.addEventListener('touchstart', e => e.preventDefault(), {passive:false});   // it's all drag: no scroll or zoom gestures
@@ -958,7 +1007,7 @@ document.addEventListener('pointerdown', e => {
 const flip = (set, i) => { if (!set.delete(i)) set.add(i); paint(); };
 const SLIDERS = {
   bpm:{label:'Tempo', min:10, max:320, step:1, get:() => S.bpm, set:setBpm},
-  swing:{label:'Swing', min:0, max:.5, step:.01, get:() => S.swing, set:v => { S.swing = v; changed(); }},
+  swing:{label:'Swing', min:0, max:.5, step:.01, get:() => S.swing, set:setSwing},
   master:{label:'Master volume', min:0, max:1, step:.05, get:() => S.master, set:v => { S.master = v; changed(); }}
 };
 all('[data-slider]', el => sliders.push(makeSlider(el, SLIDERS[el.dataset.slider])));
@@ -967,25 +1016,26 @@ const closeAll = () => [...document.querySelectorAll('dialog[open]')].reverse().
 const ACT = {
   drop:openDrop,
   play:toggle, tap:tapTempo, bpmDown:() => setBpm(S.bpm - 1), bpmUp:() => setBpm(S.bpm + 1), subDown:() => setSub(S.sub - 1), subUp:() => setSub(S.sub + 1),
-  beatsDown:() => setTime(G().beats - 1, G().type), beatsUp:() => setTime(G().beats + 1, G().type), type:v => setTime(G().beats, +v), swingOn:v => { S.swingOn = +v; changed(); },
+  beatsDown:() => setTime(G().beats - 1, G().type), beatsUp:() => setTime(G().beats + 1, G().type), type:v => setTime(G().beats, +v), swingOn:v => { if (+v !== swingUnit()) { remember(); S.swingOn = +v; changed(); } },
+  undo:() => travel(past, future), redo:() => travel(future, past), shareLink:() => shareLink(), copyLink:() => copyLink(), shareWav:() => exportWav(true),
   bars:v => setBars(+v),
-  clear:() => { stop(); src = null; if (S.metronome) { S.ownClicks = false; S.clicks = clickBars(G(), S.bars); } else S.pattern = S.pattern.map(r => r.map(() => 0)); changed(); },
+  clear:() => { stop(); remember(); src = null; if (S.metronome) { S.ownClicks = false; S.clicks = clickBars(G(), S.bars); } else S.pattern = S.pattern.map(r => r.map(() => 0)); changed(); },
   copy:() => { const a = viewBar() * perBar(); S.clip = {grid:G(), rows:S.pattern.map(r => r.slice(a, a + perBar()))}; paint(); },
-  paste:() => { const a = viewBar() * perBar(), bar = adapt(S.clip.rows, S.clip.grid, G(), 1); src = null; S.pattern = S.pattern.map((r, t) => [...r.slice(0, a), ...bar[t], ...r.slice(a + perBar())]); changed(); },
+  paste:() => { const a = viewBar() * perBar(), bar = adapt(S.clip.rows, S.clip.grid, G(), 1); remember(); src = null; S.pattern = S.pattern.map((r, t) => [...r.slice(0, a), ...bar[t], ...r.slice(a + perBar())]); changed(); },
   mode:v => { if ((v === 'metronome') !== S.metronome) { stop(); S.metronome = !S.metronome; paint(); } },
   dir:v => { S.byTrack = v === 'across'; paint(); }, turn:() => { S.byTrack = !S.byTrack; paint(); },
   page:(v, b) => { S.at = b.dataset.bar ? b.dataset.bar * perBar() : +v; paint(); },
   mute:v => flip(S.muted, +v), solo:v => flip(S.soloed, +v),
   mixer:() => open('mixDlg'), settings:() => open('setDlg'), close:(v, b) => b.closest('dialog').close(),
-  big:() => { hideTip(); $('big').hidden = false; $('bigBtn').blur(); paint(); }, bigClose:() => $('big').hidden = true,
+  big:() => { hideTip(); $('big').hidden = false; $('bigBtn').blur(); paint(); }, bigFromSettings:() => { closeAll(); ACT.big(); }, bigClose:() => $('big').hidden = true,
   kit:(v, b) => openMenu(b), editKit:() => openKit(), rhythms:() => { drawRhythms(); open('rhyDlg'); },
   saveFile:() => saveFile('rhythm.drum', new Blob([JSON.stringify({version:'3.0', ...rhythm()}, null, 2)], {type:'application/json'})),
   loadFile:() => $('rhythmPick').click(), wav:() => exportWav()
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !swallow) ACT[b.dataset.act](b.dataset.v, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !swallow) { if (dropKind === 'share' && b.closest('#drop')) closeDrop(); ACT[b.dataset.act](b.dataset.v, b); } });
 $('grid').addEventListener('click', e => {
   const b = e.target.closest('.pad'); if (!b || swallow) return;
-  const t = +b.dataset.t, i = page().at + +b.dataset.c; src = null;
+  const t = +b.dataset.t, i = page().at + +b.dataset.c; remember(); src = null;
   if (S.metronome) { S.ownClicks = true; S.clicks[t][i] = S.clicks[t][i] ? 0 : 1; paint(); }
   else { S.pattern[t][i] = (S.pattern[t][i] + 1) % 3; changed(); }
 });
@@ -1021,6 +1071,8 @@ window.addEventListener('keydown', e => {
     if (k) { e.preventDefault(); padKey(k); return; }
     if (e.key === 'Escape') { closePad(); return; }
   }
+  if ((e.metaKey || e.ctrlKey) && /^[zy]$/i.test(e.key)) { e.preventDefault(); ACT[e.shiftKey || /y/i.test(e.key) ? 'redo' : 'undo'](); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'Escape') { closeDrop(); $('big').hidden = true; return; }
   const act = {Space:toggle, Enter:tapTempo, ArrowUp:() => setBpm(S.bpm + 1), ArrowDown:() => setBpm(S.bpm - 1)}[e.code];
   if (act) { e.preventDefault(); act(); }
@@ -1093,7 +1145,7 @@ const restore = r => {                  // takes a saved rhythm, a .drum file or
   S.pattern = cleanPattern(Array.isArray(r.pattern) ? r.pattern : S.pattern); S.clicks = S.ownClicks ? adapt(S.clicks, old, G(), S.bars, true) : clickBars(G(), S.bars); S.at = 0; src = null;
 };
 const rhythm = () => ({bpm:S.bpm, time:S.time, subdivisions:S.sub, bars:S.bars, swing:S.swing, swingOn:swingUnit() || S.swingOn, pattern:S.pattern.map(r => [...r])});
-$('rhythmPick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { restore(JSON.parse(await f.text())); closeAll(); changed(); } catch (err) { console.error('Load failed', err); } });
+$('rhythmPick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const r = JSON.parse(await f.text()); stop(); remember(); restore(r); closeAll(); changed(); } catch (err) { console.error('Load failed', err); } });
 const toWav = b => {
   const ch = b.numberOfChannels, n = b.length, v = new DataView(new ArrayBuffer(44 + n * ch * 2)), str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
   str(0, 'RIFF'); v.setUint32(4, 36 + n * ch * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
@@ -1107,11 +1159,46 @@ const renderWav = async () => {
   for (let i = 0; i < n; i++) playDrums(ctx, choke, i, .1 + i * len + swingDelay(i));
   return toWav(await ctx.startRendering());
 };
-const exportWav = async () => {
-  const name = `beat-${S.bpm}bpm.wav`, busy = on => all('[data-act="wav"]', b => b.disabled = on); busy(true);
-  try { await saveFile(name, await renderWav()); } catch (e) { console.error('Export failed', e); }
+const exportWav = async share => {
+  const name = `beat-${S.bpm}bpm.wav`, busy = on => all('[data-act="wav"],[data-act="shareWav"]', b => b.disabled = on); busy(true);
+  try {
+    const blob = await renderWav(), file = new File([blob], name, {type:'audio/wav'});
+    if (share !== true || !navigator.canShare?.({files:[file]})) await saveFile(name, blob);
+    else try { await navigator.share({files:[file]}); } catch (e) { if (e.name !== 'AbortError') await saveFile(name, blob); }
+  } catch (e) { console.error('Export failed', e); toast("Couldn't export the beat"); }
   busy(false);
 };
+
+/* ---------- Share a beat as a link ----------
+   The whole beat is written into the link itself, so nothing is stored anywhere:
+   #beat=7-8.2.1.120.0.16.<kick>.<snare>… with each drum's steps packed four to a byte. */
+let toastTimer = 0;
+const toast = text => { const t = $('toast'); ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).append(t); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2200); };
+const packRow = row => row.some(Boolean) ? btoa(String.fromCharCode(...Array.from({length:Math.ceil(row.length / 4)}, (_, i) => [0, 1, 2, 3].reduce((b, k) => b | (row[i * 4 + k] ?? 0) << k * 2, 0)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '';
+const unpackRow = text => [...atob(text.replace(/-/g, '+').replace(/_/g, '/'))].flatMap(c => [0, 1, 2, 3].map(k => c.charCodeAt(0) >> k * 2 & 3));
+const beatLink = () => location.origin + location.pathname.replace(/index\.html$/, '') + '#beat=' + [S.time.replace('/', '-'), S.sub, S.bars, S.bpm, Math.round(S.swing * 100), swingUnit() || S.swingOn, ...S.pattern.map(packRow)].join('.').replace(/\.+$/, '');
+const readLink = hash => {
+  const m = /^#beat=([\w.-]{1,2000})$/.exec(hash); if (!m) return null;
+  const [time, sub, bars, bpm, swing, on, ...rows] = m[1].split('.');
+  const r = {time:time.replace('-', '/'), subdivisions:+sub, bars:+bars, bpm:+bpm, swing:+swing / 100, swingOn:+on, pattern:DRUMS.map((_, t) => rows[t] ? unpackRow(rows[t]) : [])};
+  if (!goodTime(r.time) || ![r.subdivisions, r.bars, r.bpm, r.swing].every(Number.isFinite) || rows.length > DRUMS.length) throw new Error('not a beat');
+  return r;
+};
+const copyLink = async () => {
+  const link = beatLink();
+  try { await navigator.clipboard.writeText(link); }
+  catch { const t = document.createElement('textarea'); t.value = link; t.style.cssText = 'position:fixed;opacity:0'; (document.querySelector('dialog[open]') ?? document.body).append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) return toast("Couldn't copy the link"); }
+  toast('Link copied');
+};
+const shareLink = async () => {
+  if (!navigator.share) return copyLink();
+  try { await navigator.share({title:'DrumBeat', url:beatLink()}); } catch (e) { if (e.name !== 'AbortError') copyLink(); }
+};
+const openLink = () => {
+  try { const r = readLink(location.hash); if (!r) return; stop(); restore(r); closeAll(); paint(); toast('Shared beat loaded'); }
+  catch { toast("That beat link didn't work"); }
+};
+window.addEventListener('hashchange', () => { if (location.hash.startsWith('#beat=')) { remember(); openLink(); } });
 
 /* ---------- Kit editor ---------- */
 let edit = null, slot = -1;
@@ -1169,7 +1256,7 @@ const drawRhythms = () => {
     s.textContent = `${r.bpm} BPM · ${r.bars} ${r.bars === 1 ? 'bar' : 'bars'} · ${r.time ?? '4/4'} · ${r === BASIC ? 'Default' : new Date(r.createdAt).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}`;
     info.append(b, s); el.append(info);
     const act = (name, tip, fn, cls = '') => { const n = document.createElement('button'); n.className = 'btn sq ' + cls; n.innerHTML = icon(name); n.setAttribute('aria-label', tip); n.dataset.tip = tip; n.addEventListener('click', fn); el.append(n); };
-    act('play', 'Load rhythm', () => { stop(); restore(r); closeAll(); changed(); });
+    act('play', 'Load rhythm', () => { stop(); remember(); restore(r); closeAll(); changed(); });
     if (r === BASIC) return el;
     act('refresh', 'Update with current pattern', () => { Object.assign(r, rhythm()); write('dm_rhythms', rhythms); hideTip(); drawRhythms(); });
     act('trash', 'Delete rhythm', () => { doomed = r; $('delTitle').textContent = `Delete "${r.name}"?`; open('delDlg'); }, 'danger');
@@ -1198,6 +1285,7 @@ $('kitDlg').addEventListener('cancel', e => { if (edit?.busy) e.preventDefault()
 /* ---------- Start up ---------- */
 all('[data-icon]', el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
 all('[data-icon-after]', el => el.insertAdjacentHTML('beforeend', icon(el.dataset.iconAfter)));
+$('sendLink').hidden = !navigator.share; $('sendWav').hidden = !navigator.canShare?.({files:[new File([''], 'a.wav', {type:'audio/wav'})]});
 const short = matchMedia('(max-height:499px) and (orientation:landscape)'), narrow = matchMedia('(max-width:759px)');
 const arrange = () => {
   if (!$('bpmInput').hidden) return;    // the iPhone keyboard is up: leave the layout alone
@@ -1212,7 +1300,7 @@ $('bpmInput').addEventListener('blur', () => setTimeout(arrange, 350));
 const saved = read('dm_settings', null);
 /* Every visit starts from the basic beat and default settings. Only kit names and kit sounds carry over. */
 if (Array.isArray(saved?.kitNames)) S.kitNames = S.kitNames.map((n, i) => String(saved.kitNames[i] ?? '').trim() || n);
-arrange();
+arrange(); openLink();
 (async () => {
   try {
     const keys = await store('readonly', o => o.getAllKeys());
