@@ -645,26 +645,9 @@ const V = {
     if (ping) for (const m of [1, 1.21, 1.47, 1.83, 2.2]) list.push([pingAt * m, ping * 2.2 / m, time * .22]);
     const rr = ring(list);
     return draw(len, t => { const w = n(); return h(rr() * .12 * Math.min(1, t / .002) + w1(w) * air * .5 * (fall(t, airTime) + .5 * fall(t, .04)) + st(w) * (ping ? 1.1 : .5) * fall(t, .004)); });
-  },
-  shaker:({time = .04, rise = .012, f = 6800, len = .16}) => { const n = random(71), b = biquad('bp', f, .9), h = biquad('hp', 3500); return draw(len, t => h(b(n())) * (t < rise ? (t / rise) ** 2 : fall(t - rise, time))); },
-  jingle:({time = .16, len = .6}) => { const n = random(73), h = biquad('hp', 5500), r = ring(Array.from({length:18}, (_, k) => [5200 + k * 520 + 130 * Math.sin(k * 5), .12, time * (1.2 - k * .03)])); return draw(len, t => r() * (.6 + .4 * Math.cos(t * 190) * fall(t, .05)) + h(n()) * .4 * fall(t, .03)); },
-  hand:({f, time = .16, slap = .2, drop = .12, len = .5}) => { const n = random(79), b = biquad('bp', f * 5.5, .9), r = ring([[f * 1.5, .22, time * .5], [f * 2.02, .25, time * .4], [f * 2.9, .18, time * .25], [f * 4.1, .12, time * .12]]); let ph = 0; return draw(len, t => { ph += TAU * f * (1 + drop * fall(t, .012)) / RATE; return Math.sin(ph) * fall(t, time) + r() + b(n()) * slap * 2.5 * fall(t, .006); }); },
-  wood:({f = 2450, time = .022, len = .16}) => { const r = ring([[f, 1, time], [f * 1.52, .35, time * .6], [f * 2.7, .2, time * .3]]); return draw(len, () => r()); }
+  }
 };
 
-const acoustic = {
-  kick:() => room(V.kick({low:58, high:120, bend:.016, time:.13, click:.42, tone:2900, skin:.35, drive:1.5}), .16, .07, 1),
-  snare:() => room(V.snare({tones:[[196, 1], [318, .65], [452, .4], [690, .22]], tone:.62, wires:.95, time:.13, body:.085, crack:.55}), .22, .09, 2),
-  hat:() => V.hat({time:.028, tune:1.05, hp:4800, metal:.4, air:.6, stick:.45}),
-  openHat:() => V.hat({time:.2, tune:1.05, hp:4400, metal:.5, air:.5, stick:.4, len:1}),
-  clap:() => room(V.clap({low:1300, tail:.06, spread:.013, q:.8, air:.6}), .3, .1, 3),
-  cowbell:() => V.cowbell({f:[587, 870], soft:true, time:.1}),
-  hiTom:() => room(V.tom({f:168, drop:.28, time:.22, over:.32}), .16, .08, 4),
-  midTom:() => room(V.tom({f:124, drop:.28, time:.27, over:.32}), .16, .08, 5),
-  lowTom:() => room(V.tom({f:84, drop:.3, time:.34, over:.32, len:.9}), .16, .08, 6),
-  crash:() => V.cymbal({low:380, count:72, time:.95, air:.55, airTime:.4}),
-  ride:() => V.cymbal({low:520, high:11000, count:52, time:1.1, air:.1, airTime:.2, ping:.75, pingAt:3300, seed:67, len:2})
-};
 /* Kits. A missing drum falls back to the default kit. free: closed and open hat don't cut each other */
 const KITS = {
   '808':{name:'Default kit', sounds:{
@@ -674,56 +657,29 @@ const KITS = {
     clap:() => V.clap({}), cowbell:() => V.cowbell({}),
     hiTom:() => V.tom({f:172, time:.19}), midTom:() => V.tom({f:122, time:.24}), lowTom:() => V.tom({f:82, time:.3, len:.85}),
     crash:() => V.cymbal({low:460, time:.85, air:.6, airTime:.45, seed:101}), ride:() => V.cymbal({low:600, high:12000, count:48, time:.9, air:.12, ping:.7, pingAt:3900, bell:.1, seed:103, len:1.8})}},
-  acoustic:{name:'Acoustic', sounds:acoustic},
-  jazz:{name:'Jazz', sounds:{...acoustic,
-    kick:() => room(V.kick({low:74, high:118, bend:.02, time:.2, click:.16, tone:1800, skin:.45, drive:1.1, len:.8}), .2, .1, 8),
-    snare:() => room(V.snare({tones:[[228, 1], [372, .6], [540, .35]], tone:.42, wires:.75, time:.15, body:.07, crack:.22, bright:6200, hp:1500, drive:1.05}), .28, .12, 9),
-    hat:() => V.hat({time:.034, tune:.96, hp:5200, metal:.45, air:.4, stick:.2}), openHat:() => V.hat({time:.24, tune:.96, hp:4800, metal:.55, air:.35, stick:.15, len:1}),
-    hiTom:() => room(V.tom({f:215, drop:.16, time:.26, over:.4, skin:.2}), .2, .1, 10), midTom:() => room(V.tom({f:158, drop:.16, time:.3, over:.4, skin:.2}), .2, .1, 11), lowTom:() => room(V.tom({f:104, drop:.16, time:.38, over:.4, skin:.2, len:.9}), .2, .1, 12),
-    crash:() => V.cymbal({low:300, high:9500, count:66, time:1.2, air:.3, airTime:.5, seed:107, len:2.6}), ride:() => V.cymbal({low:360, high:8200, count:58, time:1.4, air:.07, ping:.6, pingAt:2500, seed:109, len:2.4})}},
-  tr808:{name:'808', sounds:{
-    kick:() => V.kick({low:44, high:120, bend:.012, time:.42, click:.1, tone:2200, snap:90, drive:1.35, len:1.5}),
-    snare:() => V.snare({tones:[[178, 1], [332, .7]], tone:.75, wires:.65, time:.085, body:.06, crack:.2, bright:6500, hp:2200, drive:1.1}),
-    hat:() => V.hat({time:.02, hp:8200, metal:.95, air:.08, stick:.05}), openHat:() => V.hat({time:.19, hp:7600, metal:.95, air:.08, stick:.05, len:.95}),
-    clap:() => V.clap({low:1020, tail:.11, q:1.5, air:.2}), cowbell:() => V.cowbell({time:.16, len:.7}),
-    hiTom:() => V.tom({f:196, drop:.22, time:.2, skin:.06, over:0, drive:1.05}), midTom:() => V.tom({f:142, drop:.22, time:.26, skin:.06, over:0, drive:1.05}), lowTom:() => V.tom({f:94, drop:.22, time:.34, skin:.06, over:0, drive:1.05, len:1}),
-    crash:() => V.hat({time:.55, tune:.8, hp:4200, metal:.8, air:.25, stick:.1, len:2}), ride:() => V.hat({time:.34, tune:1.45, hp:6000, metal:.9, air:.06, stick:.2, len:1.4})}},
-  tr909:{name:'909', sounds:{
-    kick:() => V.kick({low:48, high:230, bend:.026, time:.19, click:.4, tone:4200, snap:420, drive:2.8, len:.6}),
-    snare:() => V.snare({tones:[[205, 1], [340, .6]], tone:.6, wires:1.1, time:.14, body:.06, crack:.45, bright:6800, hp:1300, drive:1.9}),
-    hat:() => V.hat({time:.03, tune:1.25, hp:7000, metal:.4, air:.75, stick:.2}), openHat:() => V.hat({time:.22, tune:1.25, hp:6600, metal:.45, air:.7, stick:.2, len:1}),
-    clap:() => room(V.clap({low:1250, tail:.12, q:.9, air:.5}), .25, .12, 13), cowbell:() => V.cowbell({f:[562, 845], time:.08}),
-    hiTom:() => V.tom({f:180, drop:.9, bend:.045, time:.2, drive:1.9, over:.1}), midTom:() => V.tom({f:128, drop:.9, bend:.045, time:.24, drive:1.9, over:.1}), lowTom:() => V.tom({f:86, drop:.9, bend:.045, time:.3, drive:1.9, over:.1, len:.9}),
-    crash:() => V.cymbal({low:700, high:15000, time:.7, air:.95, airTime:.5, seed:113}), ride:() => V.cymbal({low:900, high:14000, count:44, time:.7, air:.2, ping:.9, pingAt:4700, bell:.25, seed:127, len:1.6})}},
-  latin:{name:'Latin percussion', free:true, sounds:{
-    kick:() => room(V.hand({f:72, time:.2, slap:.12, drop:.35, len:.6}), .15, .06, 14), snare:() => V.snare({tones:[[310, 1], [520, .6], [760, .4]], tone:.5, wires:.45, time:.06, body:.04, crack:.8, bright:4200, drive:1.3, len:.3}),
-    hat:() => V.shaker({}), openHat:() => V.jingle({}), clap:() => V.clap({low:1500, tail:.04, spread:.008}), cowbell:() => V.cowbell({f:[620, 915], soft:true, time:.14}),
-    hiTom:() => V.hand({f:392, time:.09, slap:.35}), midTom:() => V.hand({f:212, time:.17, slap:.22}), lowTom:() => V.hand({f:146, time:.22, slap:.18, len:.6}),
-    crash:() => V.jingle({time:.5, len:1.6}), ride:() => V.wood({})}}
+  acoustic:{name:'Acoustic'}, rock:{name:'Rock'}, funk:{name:'Funk'}, jazz:{name:'Jazz'}, latin:{name:'Latin percussion', free:true}, tr808:{name:'808'}, tr909:{name:'909'}, linn:{name:'LinnDrum'}, cr78:{name:'CR-78'}
 };
-/* Kits with recordings use these modelled drums only when the recordings can't be fetched */
-Object.assign(KITS, {rock:{name:'Rock', sounds:acoustic}, funk:{name:'Funk', sounds:acoustic}, linn:{name:'LinnDrum', sounds:KITS['808'].sounds}, cr78:{name:'CR-78', sounds:KITS['808'].sounds}});
 const KIT_LIST = ['808', 'acoustic', 'rock', 'funk', 'jazz', 'latin', 'tr808', 'tr909', 'linn', 'cr78'], KIT_GROUPS = ['acoustic', 'tr808', 'custom0'];   // menu order, and where each group starts ('808' is the default kit's old id)
 const MIX = {kick:.56, snare:.5, hat:.2, openHat:.22, clap:.42, cowbell:.24, hiTom:.46, midTom:.48, lowTom:.52, crash:.36, ride:.24};
 /* ---------- Recorded kits ----------
    Real drums and drum machines, one file per kit in /kits, fetched the first time a kit is picked. Sources and licences are in
    kits/CREDITS.txt. Each drum lists where its soft (g), normal (n) and hard (a) hits sit in the file: [start, length]. */
 const REC = {
-  acoustic:{kick:{g:[[0,30869]], n:[[30933,30869],[61866,30869]], a:[[92799,30869]], gain:1.1}, snare:{g:[[123732,30869],[154665,30729]], n:[[185458,28153],[213675,29282],[243021,27548]], a:[[270633,26894]], gain:1.09}, hat:{g:[[297591,12348],[310003,12348]], n:[[322415,12348],[334827,12348],[347239,12348]], a:[[359651,12348]], gain:0.92}, openHat:{g:[[372063,52920]], n:[[425047,52920],[478031,52920]], a:[[531015,52920]], gain:1.0}, clap:{n:[[583999,16104],[600167,15621],[615852,15958]], a:[[631874,15788]], gain:0.96}, cowbell:{g:[[647726,19747]], n:[[667537,15997],[683598,15080]], a:[[698742,14244]], gain:0.98}, hiTom:{g:[[713050,44100]], n:[[757214,44100],[801378,44100]], a:[[845542,44100]], gain:1.02}, midTom:{g:[[889706,50424]], n:[[940194,50494],[990752,50714]], a:[[1041530,48964]], gain:1.01}, lowTom:{g:[[1090558,61562]], n:[[1152184,59279],[1211527,59077]], a:[[1270668,48140]], gain:0.91}, crash:{n:[[1318872,127890]], a:[[1446826,127890]], gain:1.0}, ride:{g:[[1574780,97020]], n:[[1671864,97020],[1768948,97020]], a:[[1866032,97020]], gain:1.9}},
-  rock:{kick:{g:[[0,30869]], n:[[30933,30869],[61866,30869]], a:[[92799,29718]], gain:1.06}, snare:{g:[[122581,30869],[153514,30869]], n:[[184447,30869],[215380,30869],[246313,30869]], a:[[277246,30869]], gain:0.93}, hat:{g:[[308179,12348],[320591,12348]], n:[[333003,12348],[345415,12348],[357827,12348]], a:[[370239,12348]], gain:0.65}, openHat:{g:[[382651,52920]], n:[[435635,52920],[488619,52920]], a:[[541603,52920]], gain:1.44}, clap:{n:[[594587,17384],[612035,16880],[628979,17225]], a:[[646268,17029]], gain:0.96}, cowbell:{g:[[663361,26460]], n:[[689885,26460],[716409,26460]], a:[[742933,26460]], gain:0.91}, hiTom:{g:[[769457,44100]], n:[[813621,44100],[857785,44100]], a:[[901949,44100]], gain:1.11}, midTom:{g:[[946113,50714]], n:[[996891,50714],[1047669,50714]], a:[[1098447,50714]], gain:0.96}, lowTom:{g:[[1149225,61739]], n:[[1211028,61739],[1272831,61739]], a:[[1334634,61739]], gain:1.0}, crash:{n:[[1396437,127890]], a:[[1524391,127890]], gain:1.23}, ride:{g:[[1652345,97020]], n:[[1749429,97020],[1846513,97020]], a:[[1943597,97020]], gain:1.53}},
-  funk:{kick:{g:[[0,13230]], n:[[13294,13230],[26588,13230]], a:[[39882,13230]], gain:1.02}, snare:{g:[[53176,29143],[82383,25516]], n:[[107963,23417],[131444,22932],[154440,23137]], a:[[177641,23266]], gain:1.13}, hat:{g:[[200971,10757],[211792,10360]], n:[[222216,10779],[233059,11115],[244238,11389]], a:[[255691,11144]], gain:0.78}, openHat:{g:[[266899,52920]], n:[[319883,52920],[372867,52920]], a:[[425851,52920]], gain:0.91}, clap:{n:[[478835,15362],[494261,14934],[509259,15137]], a:[[524460,15091]], gain:0.98}, cowbell:{g:[[539615,17772]], n:[[557451,14426],[571941,13560]], a:[[585565,12889]], gain:0.97}, hiTom:{g:[[598518,44100]], n:[[642682,37563],[680309,37161]], a:[[717534,33589]], gain:0.98}, midTom:{g:[[751187,49710]], n:[[800961,37744],[838769,38458]], a:[[877291,37640]], gain:0.94}, lowTom:{g:[[914995,61739]], n:[[976798,61739],[1038601,61739]], a:[[1100404,60436]], gain:0.99}, crash:{n:[[1160904,127890]], a:[[1288858,127890]], gain:1.09}, ride:{g:[[1416812,97020]], n:[[1513896,97020],[1610980,97020]], a:[[1708064,97020]], gain:1.33}},
-  jazz:{kick:{g:[[0,30869]], n:[[30933,30869],[61866,30869]], a:[[92799,30869]], gain:0.94}, snare:{g:[[123732,30869],[154665,30869]], n:[[185598,26454],[212116,26504],[238684,30869]], a:[[269617,26560]], gain:1.07}, hat:{g:[[296241,12348],[308653,12348]], n:[[321065,12348],[333477,12348],[345889,12348]], a:[[358301,12348]], gain:1.73}, openHat:{g:[[370713,52920]], n:[[423697,52920],[476681,52920]], a:[[529665,52920]], gain:0.91}, hiTom:{g:[[582649,44100]], n:[[626813,44100],[670977,44100]], a:[[715141,44100]], gain:0.96}, midTom:{g:[[759305,50714]], n:[[810083,50714],[860861,50714]], a:[[911639,50714]], gain:0.98}, lowTom:{g:[[962417,61739]], n:[[1024220,61739],[1086023,61739]], a:[[1147826,61739]], gain:0.94}, crash:{n:[[1209629,127890]], a:[[1337583,127890]], gain:0.95}, ride:{g:[[1465537,97020]], n:[[1562621,97020],[1659705,97020]], a:[[1756789,97020]], gain:1.68}, clap:{n:[[1853873,16104],[1870041,15621],[1885726,15958]], a:[[1901748,15788]], gain:0.96}, cowbell:{g:[[1917600,19747]], n:[[1937411,15997],[1953472,15080]], a:[[1968616,14244]], gain:0.98}},
-  latin:{kick:{g:[[0,14717]], n:[[14781,14498],[29343,22290]], a:[[51697,22372]], gain:1.06}, snare:{g:[[74133,30869]], n:[[105066,30869],[135999,30869]], a:[[166932,30869]], gain:1.0}, hat:{n:[[197865,12348],[210277,12348],[222689,12348],[235101,12348]], gain:0.62}, openHat:{n:[[247513,52920],[300497,19888]], gain:1.0}, clap:{g:[[320449,8162]], n:[[328675,8162]], a:[[336901,8188]], gain:1.42}, cowbell:{g:[[345153,17342]], n:[[362559,14088],[376711,13186]], a:[[389961,12590]], gain:1.02}, hiTom:{g:[[402615,29387]], n:[[432066,22261],[454391,27642]], a:[[482097,19207]], gain:1.15}, midTom:{g:[[501368,33981]], n:[[535413,31105],[566582,30335]], a:[[596981,39207]], gain:0.99}, lowTom:{g:[[636252,29096]], n:[[665412,30570],[696046,28658]], a:[[724768,35328]], gain:0.98}, crash:{n:[[760160,33990]], a:[[794214,54936]], gain:1.57}, ride:{g:[[849214,14709]], n:[[863987,15014],[879065,14913]], a:[[894042,14558]], gain:1.77}},
-  tr808:{kick:{n:[[0,60849]], gain:1.06, g:[[0,60849]]}, snare:{n:[[60913,9230]], gain:1.2, g:[[60913,9230]]}, hat:{n:[[70207,5450]], gain:1.29, g:[[70207,5450]]}, openHat:{n:[[75721,16731]], gain:0.89, g:[[75721,16731]]}, clap:{n:[[92516,37662]], gain:0.85, g:[[92516,37662]]}, cowbell:{n:[[130242,21839]], gain:1.44, g:[[130242,21839]]}, hiTom:{n:[[152145,13259]], gain:1.2, g:[[152145,13259]]}, midTom:{n:[[165468,16341]], gain:1.2, g:[[165468,16341]]}, lowTom:{n:[[181873,24226]], gain:1.2, g:[[181873,24226]]}, crash:{n:[[206163,96769]], gain:1.39, g:[[206163,96769]]}, ride:{n:[[302996,39621]], gain:1.5, g:[[302996,39621]]}},
-  tr909:{kick:{n:[[0,19229]], gain:1.2, g:[[0,19229]]}, snare:{n:[[19293,10712]], gain:1.2, g:[[19293,10712]]}, hat:{n:[[30069,5397]], gain:0.73, g:[[30069,5397]]}, openHat:{n:[[35530,24023]], gain:1.19, g:[[35530,24023]]}, clap:{n:[[59617,19798]], gain:0.91, g:[[59617,19798]]}, hiTom:{n:[[79479,24087]], gain:1.2, g:[[79479,24087]]}, midTom:{n:[[103630,24258]], gain:1.2, g:[[103630,24258]]}, lowTom:{n:[[127952,42541]], gain:1.2, g:[[127952,42541]]}, crash:{n:[[170557,40043]], gain:1.11, g:[[170557,40043]]}, ride:{n:[[210664,51597]], gain:1.32, g:[[210664,51597]]}, cowbell:{n:[[262325,21839]], gain:1.44, g:[[262325,21839]]}},
-  linn:{kick:{n:[[0,6561]], gain:1.2, g:[[0,6561]]}, snare:{n:[[6625,6168]], gain:1.2, g:[[6625,6168]]}, hat:{n:[[12857,5061]], gain:0.67, g:[[12857,5061]]}, openHat:{n:[[17982,27045]], gain:0.84, g:[[17982,27045]]}, clap:{n:[[45091,8188]], gain:0.61, g:[[45091,8188]]}, cowbell:{n:[[53343,7288]], gain:1.02, g:[[53343,7288]]}, hiTom:{n:[[60695,12962]], gain:1.2, g:[[60695,12962]]}, midTom:{n:[[73721,17985]], gain:1.19, g:[[73721,17985]]}, lowTom:{n:[[91770,27335]], gain:1.2, g:[[91770,27335]]}, crash:{n:[[119169,54400]], gain:1.04, g:[[119169,54400]]}, ride:{n:[[173633,55820]], gain:1.31, g:[[173633,55820]]}},
-  cr78:{kick:{n:[[0,11908]], a:[[11972,10772]], gain:1.2, g:[[0,11908]]}, snare:{n:[[22808,6432]], a:[[29304,5030]], gain:1.2, g:[[22808,6432]]}, hat:{n:[[34398,1651]], a:[[36113,1921]], gain:0.7, g:[[34398,1651]]}, openHat:{n:[[38098,13105]], gain:0.65, g:[[38098,13105]]}, clap:{n:[[51267,2227]], gain:1.5, g:[[51267,2227]]}, cowbell:{n:[[53558,7046]], gain:1.1, g:[[53558,7046]]}, hiTom:{n:[[60668,4545]], gain:1.2, g:[[60668,4545]]}, midTom:{n:[[65277,4350]], gain:1.2, g:[[65277,4350]]}, lowTom:{n:[[69691,15713]], gain:1.2, g:[[69691,15713]]}, crash:{n:[[85468,23062]], gain:1.19, g:[[85468,23062]]}, ride:{n:[[108594,4649]], gain:1.46, g:[[108594,4649]]}}
+  acoustic:{kick:{g:[[6000,30869]], n:[[37769,30869],[69538,30869]], a:[[101307,30869]], gain:1.1}, snare:{g:[[133076,30869],[164845,30729]], n:[[196474,28153],[225527,29282],[255709,27548]], a:[[284157,26894]], gain:1.09}, hat:{g:[[311951,12348],[325199,12348]], n:[[338447,12348],[351695,12348],[364943,12348]], a:[[378191,12348]], gain:0.92}, openHat:{g:[[391439,52920]], n:[[445259,52920],[499079,52920]], a:[[552899,52920]], gain:1.0}, clap:{n:[[606719,16104],[623723,15621],[640244,15958]], a:[[657102,15788]], gain:0.96}, cowbell:{g:[[673790,19747]], n:[[694437,15997],[711334,15080]], a:[[727314,14244]], gain:0.98}, hiTom:{g:[[742458,44100]], n:[[787458,44100],[832458,44100]], a:[[877458,44100]], gain:1.02}, midTom:{g:[[922458,50424]], n:[[973782,50494],[1025176,50714]], a:[[1076790,48964]], gain:1.01}, lowTom:{g:[[1126654,61562]], n:[[1189116,59279],[1249295,59077]], a:[[1309272,48140]], gain:0.91}, crash:{n:[[1358312,127890]], a:[[1487102,127890]], gain:1.0}, ride:{g:[[1615892,97020]], n:[[1713812,97020],[1811732,97020]], a:[[1909652,97020]], gain:1.9}},
+  rock:{kick:{g:[[6000,30869]], n:[[37769,30869],[69538,30869]], a:[[101307,29718]], gain:1.06}, snare:{g:[[131925,30869],[163694,30869]], n:[[195463,30869],[227232,30869],[259001,30869]], a:[[290770,30869]], gain:0.93}, hat:{g:[[322539,12348],[335787,12348]], n:[[349035,12348],[362283,12348],[375531,12348]], a:[[388779,12348]], gain:0.65}, openHat:{g:[[402027,52920]], n:[[455847,52920],[509667,52920]], a:[[563487,52920]], gain:1.44}, clap:{n:[[617307,17384],[635591,16880],[653371,17225]], a:[[671496,17029]], gain:0.96}, cowbell:{g:[[689425,26460]], n:[[716785,26460],[744145,26460]], a:[[771505,26460]], gain:0.91}, hiTom:{g:[[798865,44100]], n:[[843865,44100],[888865,44100]], a:[[933865,44100]], gain:1.11}, midTom:{g:[[978865,50714]], n:[[1030479,50714],[1082093,50714]], a:[[1133707,50714]], gain:0.96}, lowTom:{g:[[1185321,61739]], n:[[1247960,61739],[1310599,61739]], a:[[1373238,61739]], gain:1.0}, crash:{n:[[1435877,127890]], a:[[1564667,127890]], gain:1.23}, ride:{g:[[1693457,97020]], n:[[1791377,97020],[1889297,97020]], a:[[1987217,97020]], gain:1.53}},
+  funk:{kick:{g:[[6000,13230]], n:[[20130,13230],[34260,13230]], a:[[48390,13230]], gain:1.02}, snare:{g:[[62520,29143],[92563,25516]], n:[[118979,23417],[143296,22932],[167128,23137]], a:[[191165,23266]], gain:1.13}, hat:{g:[[215331,10757],[226988,10360]], n:[[238248,10779],[249927,11115],[261942,11389]], a:[[274231,11144]], gain:0.78}, openHat:{g:[[286275,52920]], n:[[340095,52920],[393915,52920]], a:[[447735,52920]], gain:0.91}, clap:{n:[[501555,15362],[517817,14934],[533651,15137]], a:[[549688,15091]], gain:0.98}, cowbell:{g:[[565679,17772]], n:[[584351,14426],[599677,13560]], a:[[614137,12889]], gain:0.97}, hiTom:{g:[[627926,44100]], n:[[672926,37563],[711389,37161]], a:[[749450,33589]], gain:0.98}, midTom:{g:[[783939,49710]], n:[[834549,37744],[873193,38458]], a:[[912551,37640]], gain:0.94}, lowTom:{g:[[951091,61739]], n:[[1013730,61739],[1076369,61739]], a:[[1139008,60436]], gain:0.99}, crash:{n:[[1200344,127890]], a:[[1329134,127890]], gain:1.09}, ride:{g:[[1457924,97020]], n:[[1555844,97020],[1653764,97020]], a:[[1751684,97020]], gain:1.33}},
+  jazz:{kick:{g:[[6000,30869]], n:[[37769,30869],[69538,30869]], a:[[101307,30869]], gain:0.94}, snare:{g:[[133076,30869],[164845,30869]], n:[[196614,26454],[223968,26504],[251372,30869]], a:[[283141,26560]], gain:1.07}, hat:{g:[[310601,12348],[323849,12348]], n:[[337097,12348],[350345,12348],[363593,12348]], a:[[376841,12348]], gain:1.73}, openHat:{g:[[390089,52920]], n:[[443909,52920],[497729,52920]], a:[[551549,52920]], gain:0.91}, hiTom:{g:[[605369,44100]], n:[[650369,44100],[695369,44100]], a:[[740369,44100]], gain:0.96}, midTom:{g:[[785369,50714]], n:[[836983,50714],[888597,50714]], a:[[940211,50714]], gain:0.98}, lowTom:{g:[[991825,61739]], n:[[1054464,61739],[1117103,61739]], a:[[1179742,61739]], gain:0.94}, crash:{n:[[1242381,127890]], a:[[1371171,127890]], gain:0.95}, ride:{g:[[1499961,97020]], n:[[1597881,97020],[1695801,97020]], a:[[1793721,97020]], gain:1.68}, clap:{n:[[1891641,16104],[1908645,15621],[1925166,15958]], a:[[1942024,15788]], gain:0.96}, cowbell:{g:[[1958712,19747]], n:[[1979359,15997],[1996256,15080]], a:[[2012236,14244]], gain:0.98}},
+  latin:{kick:{g:[[6000,14717]], n:[[21617,14498],[37015,22290]], a:[[60205,22372]], gain:1.06}, snare:{g:[[83477,30869]], n:[[115246,30869],[147015,30869]], a:[[178784,30869]], gain:1.0}, hat:{n:[[210553,12348],[223801,12348],[237049,12348],[250297,12348]], gain:0.62}, openHat:{n:[[263545,52920],[317365,19888]], gain:1.0}, clap:{g:[[338153,8162]], n:[[347215,8162]], a:[[356277,8188]], gain:1.42}, cowbell:{g:[[365365,17342]], n:[[383607,14088],[398595,13186]], a:[[412681,12590]], gain:1.02}, hiTom:{g:[[426171,29387]], n:[[456458,22261],[479619,27642]], a:[[508161,19207]], gain:1.15}, midTom:{g:[[528268,33981]], n:[[563149,31105],[595154,30335]], a:[[626389,39207]], gain:0.99}, lowTom:{g:[[666496,29096]], n:[[696492,30570],[727962,28658]], a:[[757520,35328]], gain:0.98}, crash:{n:[[793748,33990]], a:[[828638,54936]], gain:1.57}, ride:{g:[[884474,14709]], n:[[900083,15014],[915997,14913]], a:[[931810,14558]], gain:1.77}},
+  tr808:{kick:{n:[[6000,60849]], gain:1.06, g:[[6000,60849]]}, snare:{n:[[67749,9230]], gain:1.2, g:[[67749,9230]]}, hat:{n:[[77879,5450]], gain:1.29, g:[[77879,5450]]}, openHat:{n:[[84229,16731]], gain:0.89, g:[[84229,16731]]}, clap:{n:[[101860,37662]], gain:0.85, g:[[101860,37662]]}, cowbell:{n:[[140422,21839]], gain:1.44, g:[[140422,21839]]}, hiTom:{n:[[163161,13259]], gain:1.2, g:[[163161,13259]]}, midTom:{n:[[177320,16341]], gain:1.2, g:[[177320,16341]]}, lowTom:{n:[[194561,24226]], gain:1.2, g:[[194561,24226]]}, crash:{n:[[219687,96769]], gain:1.39, g:[[219687,96769]]}, ride:{n:[[317356,39621]], gain:1.5, g:[[317356,39621]]}},
+  tr909:{kick:{n:[[6000,19229]], gain:1.2, g:[[6000,19229]]}, snare:{n:[[26129,10712]], gain:1.2, g:[[26129,10712]]}, hat:{n:[[37741,5397]], gain:0.73, g:[[37741,5397]]}, openHat:{n:[[44038,24023]], gain:1.19, g:[[44038,24023]]}, clap:{n:[[68961,19798]], gain:0.91, g:[[68961,19798]]}, hiTom:{n:[[89659,24087]], gain:1.2, g:[[89659,24087]]}, midTom:{n:[[114646,24258]], gain:1.2, g:[[114646,24258]]}, lowTom:{n:[[139804,42541]], gain:1.2, g:[[139804,42541]]}, crash:{n:[[183245,40043]], gain:1.11, g:[[183245,40043]]}, ride:{n:[[224188,51597]], gain:1.32, g:[[224188,51597]]}, cowbell:{n:[[276685,21839]], gain:1.44, g:[[276685,21839]]}},
+  linn:{kick:{n:[[6000,6561]], gain:1.2, g:[[6000,6561]]}, snare:{n:[[13461,6168]], gain:1.2, g:[[13461,6168]]}, hat:{n:[[20529,5061]], gain:0.67, g:[[20529,5061]]}, openHat:{n:[[26490,27045]], gain:0.84, g:[[26490,27045]]}, clap:{n:[[54435,8188]], gain:0.61, g:[[54435,8188]]}, cowbell:{n:[[63523,7288]], gain:1.02, g:[[63523,7288]]}, hiTom:{n:[[71711,12962]], gain:1.2, g:[[71711,12962]]}, midTom:{n:[[85573,17985]], gain:1.19, g:[[85573,17985]]}, lowTom:{n:[[104458,27335]], gain:1.2, g:[[104458,27335]]}, crash:{n:[[132693,54400]], gain:1.04, g:[[132693,54400]]}, ride:{n:[[187993,55820]], gain:1.31, g:[[187993,55820]]}},
+  cr78:{kick:{n:[[6000,11908]], a:[[18808,10772]], gain:1.2, g:[[6000,11908]]}, snare:{n:[[30480,6432]], a:[[37812,5030]], gain:1.2, g:[[30480,6432]]}, hat:{n:[[43742,1651]], a:[[46293,1921]], gain:0.7, g:[[43742,1651]]}, openHat:{n:[[49114,13105]], gain:0.65, g:[[49114,13105]]}, clap:{n:[[63119,2227]], gain:1.5, g:[[63119,2227]]}, cowbell:{n:[[66246,7046]], gain:1.1, g:[[66246,7046]]}, hiTom:{n:[[74192,4545]], gain:1.2, g:[[74192,4545]]}, midTom:{n:[[79637,4350]], gain:1.2, g:[[79637,4350]]}, lowTom:{n:[[84887,15713]], gain:1.2, g:[[84887,15713]]}, crash:{n:[[101500,23062]], gain:1.19, g:[[101500,23062]]}, ride:{n:[[125462,4649]], gain:1.46, g:[[125462,4649]]}}
 };
 /* Changes when a kit's file changes, so a phone never pairs an old file with a new list */
-const KIT_MARK = {"acoustic": "f39e7813", "rock": "55f07ccc", "funk": "87259da3", "jazz": "474c6523", "latin": "50dedb19", "tr808": "2ab0df31", "tr909": "363793f2", "linn": "de76459f", "cr78": "1b99d0bc"};
+const KIT_MARK = {"acoustic": "b567b21a", "rock": "645f340f", "funk": "6409db69", "jazz": "b4bb94b6", "latin": "ab5458b5", "tr808": "2013f944", "tr909": "1cae2e42", "linn": "9a1c9d50", "cr78": "0c6c2ca0"};
 /* The mixing desk for the acoustic kits: the room recorded at the end of each file, how much of each drum goes to it,
    the bus compressor that glues the kit together [threshold, ratio, attack, release], and the master EQ. */
-const DESK = {"acoustic": {"room": [1963116, 30781], "send": {"kick": 0.013, "snare": 0.0557, "clap": 0.0631, "hiTom": 0.0557, "midTom": 0.0557, "lowTom": 0.0482, "hat": 0.0148, "openHat": 0.0204, "crash": 0.0297, "ride": 0.0223, "cowbell": 0.0371}, "glue": [-18, 2.5, 0.012, 0.14], "master": [["lowshelf", 95, 2, 1], ["peaking", 450, -1.5, 0.8], ["highshelf", 8500, 2.5, 1]]}, "rock": {"room": [2040681, 51332], "send": {"kick": 0.0095, "snare": 0.0358, "clap": 0.0422, "hiTom": 0.0422, "midTom": 0.0401, "lowTom": 0.0358, "hat": 0.0095, "openHat": 0.0137, "crash": 0.019, "ride": 0.0137, "cowbell": 0.0253}, "glue": [-21, 3, 0.014, 0.12], "master": [["lowshelf", 80, 1, 1], ["peaking", 600, -2.5, 0.7], ["highshelf", 8500, 3, 1]]}, "funk": {"room": [1805148, 19492], "send": {"kick": 0.0095, "snare": 0.0492, "clap": 0.0605, "hiTom": 0.0492, "midTom": 0.0492, "lowTom": 0.0416, "hat": 0.0151, "openHat": 0.0189, "crash": 0.0265, "ride": 0.0227, "cowbell": 0.0378}, "glue": [-18, 2.5, 0.01, 0.1], "master": [["lowshelf", 95, 2, 1], ["peaking", 450, -1, 0.8], ["highshelf", 9000, 2, 1]]}, "jazz": {"room": [1982924, 43636], "send": {"kick": 0.0176, "snare": 0.0377, "clap": 0.0453, "hiTom": 0.0377, "midTom": 0.0377, "lowTom": 0.0352, "hat": 0.0176, "openHat": 0.0201, "crash": 0.0252, "ride": 0.0214, "cowbell": 0.0302}, "glue": [-16, 1.8, 0.02, 0.18], "master": [["lowshelf", 90, 1.5, 1], ["highshelf", 9000, 1.5, 1]]}, "latin": {"room": [908664, 38477], "send": {"kick": 0.0223, "snare": 0.0389, "clap": 0.0501, "hiTom": 0.0389, "midTom": 0.0389, "lowTom": 0.0362, "hat": 0.0223, "openHat": 0.0278, "crash": 0.0417, "ride": 0.0417, "cowbell": 0.0389}, "glue": [-17, 2, 0.014, 0.15], "master": [["peaking", 350, -1.5, 0.8], ["highshelf", 8000, 2, 1]]}};
+const DESK = {"acoustic": {"room": [2007572, 30781], "send": {"kick": 0.013, "snare": 0.0557, "clap": 0.0631, "hiTom": 0.0557, "midTom": 0.0557, "lowTom": 0.0482, "hat": 0.0148, "openHat": 0.0204, "crash": 0.0297, "ride": 0.0223, "cowbell": 0.0371}, "glue": [-18, 2.5, 0.012, 0.14], "master": [["lowshelf", 95, 2, 1], ["peaking", 450, -1.5, 0.8], ["highshelf", 8500, 2.5, 1]]}, "rock": {"room": [2085137, 51332], "send": {"kick": 0.0095, "snare": 0.0358, "clap": 0.0422, "hiTom": 0.0422, "midTom": 0.0401, "lowTom": 0.0358, "hat": 0.0095, "openHat": 0.0137, "crash": 0.019, "ride": 0.0137, "cowbell": 0.0253}, "glue": [-21, 3, 0.014, 0.12], "master": [["lowshelf", 80, 1, 1], ["peaking", 600, -2.5, 0.7], ["highshelf", 8500, 3, 1]]}, "funk": {"room": [1849604, 19492], "send": {"kick": 0.0095, "snare": 0.0492, "clap": 0.0605, "hiTom": 0.0492, "midTom": 0.0492, "lowTom": 0.0416, "hat": 0.0151, "openHat": 0.0189, "crash": 0.0265, "ride": 0.0227, "cowbell": 0.0378}, "glue": [-18, 2.5, 0.01, 0.1], "master": [["lowshelf", 95, 2, 1], ["peaking", 450, -1, 0.8], ["highshelf", 9000, 2, 1]]}, "jazz": {"room": [2027380, 43636], "send": {"kick": 0.0176, "snare": 0.0377, "clap": 0.0453, "hiTom": 0.0377, "midTom": 0.0377, "lowTom": 0.0352, "hat": 0.0176, "openHat": 0.0201, "crash": 0.0252, "ride": 0.0214, "cowbell": 0.0302}, "glue": [-16, 1.8, 0.02, 0.18], "master": [["lowshelf", 90, 1.5, 1], ["highshelf", 9000, 1.5, 1]]}, "latin": {"room": [947268, 38477], "send": {"kick": 0.0223, "snare": 0.0389, "clap": 0.0501, "hiTom": 0.0389, "midTom": 0.0389, "lowTom": 0.0362, "hat": 0.0223, "openHat": 0.0278, "crash": 0.0417, "ride": 0.0417, "cowbell": 0.0389}, "glue": [-17, 2, 0.014, 0.15], "master": [["peaking", 350, -1.5, 0.8], ["highshelf", 8000, 2, 1]]}};
 /* ---------- Built-in beats: can't be changed or deleted. The first one loads every time the app opens ----------
    One line per drum: x = hit, X = accent, o = ghost, . = rest, a space between beats. swing: [amount, on 8ths or 16ths] */
 const beat = (name, bpm, time, subdivisions, lines, {bars = 1, swing = [0, 8]} = {}) => Object.freeze({
@@ -857,6 +813,8 @@ const swingDelay = step => {
 };
 const kitIndex = id => +id.replace('custom', '');
 const kitName = id => KITS[id]?.name ?? S.kitNames[kitIndex(id)], kitLabel = () => kitName(S.kit);
+/* While a kit downloads, its button shows how far it has got */
+const kitStatus = () => { if (isReady(S.kit)) return kitLabel(); const p = partly.get(S.kit); return `${kitLabel()} ${p?.size ? Math.floor(p.got / p.size * 100) + '%' : '…'}`; };
 
 /* ---------- Playing sounds ----------
    Everything goes through one soft limiter: clean up to 80% of full level, then rounded off, so it can never crackle. */
@@ -883,36 +841,62 @@ const CLICK_SOUNDS = {
 const isCustom = id => id.startsWith('custom');
 const drawn = new Map();                // "kit:drum" -> AudioBuffer, made the first time it is needed
 const soundOf = (kit, drum) => {
-  const from = KITS[kit]?.sounds[drum] ? kit : DEFAULT_KIT, key = from + ':' + drum;
+  const from = KITS[kit]?.sounds?.[drum] ? kit : DEFAULT_KIT, key = from + ':' + drum;
   if (!drawn.has(key)) { const d = finish(KITS[from].sounds[drum]()), b = new AudioBuffer({length:d.length, sampleRate:RATE, numberOfChannels:1}); b.copyToChannel(d, 0); drawn.set(key, b); }
   return drawn.get(key);
 };
 const rooms = new Map();                // acoustic kits: the reverb's room
-const recorded = new Map(), lost = new Set(), loading = new Map();   // recorded kits: kit -> {drum:{gain, g, n, a}}; kits that couldn't be fetched
-const isReady = kit => !REC[kit] || recorded.has(kit) || lost.has(kit);
+const recorded = new Map(), loading = new Map(), partly = new Map();   // recorded kits: kit -> {drum:{gain, g, n, a}}; downloads under way; what has arrived so far
+const isReady = kit => !REC[kit] || recorded.has(kit);
+const kitUrl = kit => `kits/${kit}.mp3?v=${KIT_MARK[kit]}`;
+const shelf = async () => { try { return await caches.open('drumbeat-kits'); } catch { return null; } };   // kits are kept on the device, so each one downloads only once
+/* Downloads a kit. A broken connection carries on from where it stopped; it gives up after several tries without progress. */
+const download = async kit => {
+  const url = kitUrl(kit), store = await shelf(), kept = await store?.match(url).catch(() => null); if (kept) return kept.arrayBuffer();
+  const p = partly.get(kit) ?? {parts:[], got:0, size:0}; partly.set(kit, p);
+  for (let tries = 0; ; ) {
+    const before = p.got, stopper = new AbortController(); let idle = setTimeout(() => stopper.abort(), 15000);
+    try {
+      const res = await fetch(url, {signal:stopper.signal, headers:p.got ? {Range:`bytes=${p.got}-`} : {}}); if (!res.ok) throw new Error(res.status);
+      if (res.status !== 206) { p.parts = []; p.got = 0; p.size = +res.headers.get('content-length') || 0; }
+      for (const r = res.body.getReader(); ; ) {
+        const {done, value} = await r.read(); if (done) break;
+        clearTimeout(idle); idle = setTimeout(() => stopper.abort(), 15000); p.parts.push(value); p.got += value.length; if (kit === S.kit) paintKit();
+      }
+      if (p.size && p.got < p.size) throw new Error('cut short');
+      clearTimeout(idle); break;
+    } catch (e) {
+      clearTimeout(idle); tries = p.got > before ? 1 : tries + 1; if (tries > 4) throw e;
+      await new Promise(r => setTimeout(r, 500 * 2 ** tries));
+    }
+  }
+  const all = await new Blob(p.parts).arrayBuffer(); partly.delete(kit);
+  if (store) try { for (const old of await store.keys()) if (old.url.includes(`/kits/${kit}.`)) await store.delete(old); await store.put(url, new Response(all.slice(0), {headers:{'content-type':'audio/mpeg'}})); } catch {}
+  return all;
+};
 const fetchKit = kit => {
-  if (recorded.has(kit)) return Promise.resolve();
+  if (recorded.has(kit)) return Promise.resolve(true);
   if (!loading.has(kit)) loading.set(kit, (async () => {
     try {
-      const res = await fetch(`kits/${kit}.flac?v=${KIT_MARK[kit]}`); if (!res.ok) throw new Error(res.status);
-      const all = await decode(await res.arrayBuffer()), sides = all.numberOfChannels;
-      const cut = ([at, length]) => { const b = new AudioBuffer({length, sampleRate:RATE, numberOfChannels:sides}); for (let c = 0; c < sides; c++) b.copyToChannel(all.getChannelData(c).subarray(at, at + length), c); return b; };
+      const all = await decode(await download(kit)), sides = all.numberOfChannels, top = all.getChannelData(0);
+      let mark = 0; for (let i = 0; i < 5500; i++) if (Math.abs(top[i]) > Math.abs(top[mark])) mark = i;      // the click at the start: some browsers add a little silence before it
+      const cut = ([at, length]) => { const b = new AudioBuffer({length, sampleRate:RATE, numberOfChannels:sides}); for (let c = 0; c < sides; c++) b.copyToChannel(all.getChannelData(c).subarray(at + mark - 2000, at + mark - 2000 + length), c); return b; };
       if (DESK[kit]) rooms.set(kit, cut(DESK[kit].room));
-      recorded.set(kit, Object.fromEntries(Object.entries(REC[kit]).map(([drum, r]) => [drum, {gain:r.gain, g:r.g?.map(cut), n:r.n.map(cut), a:r.a?.map(cut)}]))); lost.delete(kit);
-    } catch (e) { console.warn('Recorded kit not available', e); lost.add(kit); }
-    loading.delete(kit);
+      recorded.set(kit, Object.fromEntries(Object.entries(REC[kit]).map(([drum, r]) => [drum, {gain:r.gain, g:(r.g ?? (DESK[kit] ? null : r.n))?.map(cut), n:r.n.map(cut), a:r.a?.map(cut)}])));
+    } catch (e) { console.warn('Kit not loaded', kit, e); }
+    loading.delete(kit); return recorded.has(kit);
   })());
   return loading.get(kit);
 };
-/* Gets a kit ready one drum at a time, so nothing stutters. The last kit carries on until the new one is ready. */
+/* Gets a kit ready. The last kit carries on until the new one is here. If it can't be loaded, the app goes back to the kit that is playing. */
 let heard = DEFAULT_KIT;
 const prepare = async kit => {
-  if (REC[kit] && !recorded.has(kit)) {
-    const slow = setTimeout(() => kit === S.kit && toast(`Loading ${kitName(kit)}…`), 400);
-    await fetchKit(kit); clearTimeout(slow);
-    if (lost.has(kit) && kit === S.kit) toast("Couldn't load the recordings");
+  if (REC[kit]) {
+    const there = await fetchKit(kit); if (kit !== S.kit) return;
+    if (there) { if (audio && rooms.has(kit)) roomFor(kit, audio.sampleRate); heard = kit; paintKit(); }
+    else { S.kit = heard; changed(); toast(`${kitName(kit)} couldn't load. Check your connection.`); }
+    return;
   }
-  if (recorded.has(kit)) { if (audio && rooms.has(kit)) roomFor(kit, audio.sampleRate); if (kit === S.kit) heard = kit; return; }
   let i = 0; const next = () => { if (kit !== S.kit) return; if (i === DRUMS.length) { heard = kit; return; } soundOf(kit, DRUMS[i++].sound); setTimeout(next, 10); }; setTimeout(next, 60);
 };
 const prepareNow = () => { if (isReady(S.kit)) heard = S.kit; deskOf(getAudio(), heard); if (!recorded.has(heard)) S.pattern.forEach((r, t) => r.some(Boolean) && soundOf(heard, DRUMS[t].sound)); };
@@ -1131,6 +1115,7 @@ const padStyle = (cell, state, now, even, color) => {
 const outs = {}, sliders = [];
 document.querySelectorAll('[data-out]').forEach(el => (outs[el.dataset.out] ??= []).push(el));
 const out = (k, v) => outs[k].forEach(el => el.textContent = v);
+const paintKit = () => out('kit', kitStatus());
 const all = (q, fn) => document.querySelectorAll(q).forEach(fn);
 const press = (act, v) => all(`[data-act="${act}"]`, b => b.setAttribute('aria-pressed', b.dataset.v === String(v)));
 const setIcon = (el, name, extra) => { const k = name + (extra ?? ''); if (el.dataset.i !== k) { el.dataset.i = k; el.innerHTML = icon(name, extra); } };
@@ -1189,7 +1174,7 @@ const paint = () => {
   }
   volDraws.forEach(f => f()); sliders.forEach(f => f());
   all('.drumOnly,.kitOnly,.landOnly', el => { const c = el.classList; el.hidden = c.contains('drumOnly') && S.metronome || c.contains('kitOnly') && (S.metronome || !custom) || c.contains('landOnly') && L !== 'land'; });
-  out('kit', kitLabel()); out('editKit', 'Edit ' + kitLabel()); $('editKit').dataset.tip = 'Edit ' + kitLabel();
+  out('kit', kitStatus()); out('editKit', 'Edit ' + kitLabel()); $('editKit').dataset.tip = 'Edit ' + kitLabel();
   out('bpm', S.bpm); $('bpmText').textContent = S.bpm; out('sub', S.sub); out('swing', Math.round(S.swing * 200) + '%'); out('master', Math.round(S.master * 100) + '%');
   const unit = swingUnit(), can = swings();
   out('time', S.time); press('type', G().type);
@@ -1466,7 +1451,7 @@ const toWav = b => {
   return new Blob([v.buffer], {type:'audio/wav'});
 };
 const renderWav = async () => {
-  if (!isReady(S.kit)) await fetchKit(S.kit);
+  if (!isReady(S.kit) && !await fetchKit(S.kit)) throw new Error('kit not loaded');
   const len = stepTime(), n = total(), ctx = new OfflineAudioContext(2, Math.ceil(44100 * (len * n + 3)), 44100), choke = {node:null, level:0};
   for (let i = 0; i < n; i++) made = [], playDrums(ctx, choke, i, .1 + i * len + swingDelay(i), S.kit);
   return toWav(await ctx.startRendering());
