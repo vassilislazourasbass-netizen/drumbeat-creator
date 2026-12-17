@@ -61,8 +61,6 @@ svg{display:block}
 #app{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:var(--st) var(--sr) 0 var(--sl)}
 h1{font:700 18px/24px var(--mono);letter-spacing:.16em;white-space:nowrap}
 h1 span{font-weight:400;color:var(--mut)}
-#saveState{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut)}
-#saveState.done{color:var(--yel)}#saveState .icon{width:15px;height:15px}
 .acts,.kitRow,.trans{display:flex;align-items:center}
 #kit{height:44px;width:148px;padding:0 12px;border-radius:8px;background:var(--up);font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 #kit span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kit .icon{width:16px;height:16px}
@@ -128,14 +126,13 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .desk .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 24px;background:var(--surf);border-bottom-width:1px}
 .desk .acts{display:contents}
 .desk h1{margin-right:8px}
-.desk #saveState{order:3}
 .desk .trans{order:2;gap:12px}
 .desk .kitRow{order:4;gap:8px;margin-left:auto}
 .desk #rhyBtn{order:5}.desk #bigBtn{order:6}
 .desk #rhyBtn{width:auto;padding:0 14px;background:var(--up)}.desk #rhyBtn .icon{display:none}
 .desk #bigBtn{background:var(--up)}
 .desk #setBtn,.desk #mixBtn{display:none}
-.desk #tempoSlider{width:100px}
+.desk #tempoSlider{width:80px}.desk #kit{width:136px}
 .desk .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 24px;background:var(--surf);border-bottom-width:1px}
 .desk .tools>div{display:flex;align-items:center;gap:8px}
 .desk .tools label,.desk .tools .l{font-size:13px;color:var(--mut)}
@@ -210,7 +207,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 
 /* iPhone, sideways */
 .land .top{display:flex;align-items:center;gap:8px;padding:6px 16px;flex:none}
-.land .acts{order:3;gap:8px}.land h1,.land #saveState,.land .kitRow{display:none}
+.land .acts{order:3;gap:8px}.land h1,.land .kitRow{display:none}
 .land .trans{gap:8px}
 .land .play{width:60px}
 .land #tap{padding:0 12px}
@@ -297,7 +294,6 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
   <div class="top">
     <div class="acts">
       <h1>DRUMBEAT<span> CREATOR</span></h1>
-      <span id="saveState" hidden></span>
       <button class="btn sq" id="bigBtn" data-act="big" data-tip="Big Beat view" aria-label="Big Beat view" data-icon="maximize2"></button>
       <button class="btn sq" id="rhyBtn" data-act="rhythms" aria-label="My Rhythms" data-icon="list"><span>My Rhythms</span></button>
       <button class="btn sq" id="setBtn" data-act="settings" aria-label="Beat settings" data-icon="tune"></button>
@@ -490,12 +486,18 @@ const clickPattern = n => [
   Array(n).fill(0), Array(n).fill(0)
 ];
 
+/* ---------- The basic beat: loads every time the app opens, always in My Rhythms, can't be changed or deleted ---------- */
+const BASIC = Object.freeze({
+  name:'Basic beat', bpm:120, subdivisions:4, bars:1, swing:0,
+  pattern:DRUMS.map((_, t) => Array.from({length:16}, (_, i) => +(t === 0 ? i % 8 === 0 : t === 1 ? i % 8 === 4 : t === 2 && i % 2 === 0)))   // kick 1 and 3, snare 2 and 4, hi-hat on 8ths
+});
+
 /* ---------- State ---------- */
 const S = {
   bpm:120, sub:4, bars:1, swing:0, master:.8, kit:DEFAULT_KIT,
   kitNames:Array.from({length:KIT_COUNT}, (_, i) => `Custom ${i + 1}`),
   vols:DRUMS.map(() => 1), muted:new Set(), soloed:new Set(),
-  pattern:DRUMS.map((_, t) => Array.from({length:16}, (_, i) => +(t === 0 ? i % 8 === 0 : t === 1 ? i % 8 === 4 : t === 2 && i % 2 === 0))),
+  pattern:BASIC.pattern.map(r => [...r]),
   clicks:clickPattern(16),
   metronome:false, byTrack:true, at:0, clip:null, playing:false, step:-1   // at = the step whose page is on screen
 };
@@ -601,16 +603,10 @@ const playDrums = (ctx, choke, step, at) => {
 /* ---------- Saving in this browser ---------- */
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
-let saveTimer = 0, doneTimer = 0;
-const showSave = (text, done) => { const el = $('saveState'); el.hidden = !text; el.className = done ? 'done' : ''; el.innerHTML = text ? icon('cloud', done ? '' : 'pulse') + text : ''; };
-const autosave = () => {
+let saveTimer = 0;
+const autosave = () => {                // quietly keeps kit names (and the last beat, which original.html still reopens)
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    const ok = write('dm_settings', {...rhythm(), kit:S.kit, master:S.master, vols:S.vols, kitNames:S.kitNames});
-    if (!ok) return showSave('');
-    showSave('Saving…'); clearTimeout(doneTimer);
-    doneTimer = setTimeout(() => { showSave('Saved', true); doneTimer = setTimeout(showSave, 2000, ''); }, 250);
-  }, 1500);
+  saveTimer = setTimeout(() => write('dm_settings', {...rhythm(), kit:S.kit, master:S.master, vols:S.vols, kitNames:S.kitNames}), 1500);
 };
 const store = (mode, fn) => new Promise((ok, no) => {   // kit sounds live in IndexedDB
   const open = indexedDB.open('drumbeat', 1);
@@ -1026,18 +1022,19 @@ click('kitCancel', () => $('kitDlg').close());
 let doomed = null;
 const drawRhythms = () => {
   const list = $('rhyList');
-  if (!rhythms.length) return list.innerHTML = '<p class="none">No saved rhythms yet.</p>';
-  list.replaceChildren(...rhythms.map(r => {
+  list.replaceChildren(...[BASIC, ...rhythms].map(r => {
     const el = document.createElement('div'), info = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
     el.className = 'rhy'; b.textContent = r.name;
-    s.textContent = `${r.bpm} BPM · ${r.bars} ${r.bars === 1 ? 'bar' : 'bars'} · ${r.subdivisions}/4 · ${new Date(r.createdAt).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}`;
+    s.textContent = `${r.bpm} BPM · ${r.bars} ${r.bars === 1 ? 'bar' : 'bars'} · ${r.subdivisions}/4 · ${r === BASIC ? 'Default' : new Date(r.createdAt).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}`;
     info.append(b, s); el.append(info);
     const act = (name, tip, fn, cls = '') => { const n = document.createElement('button'); n.className = 'btn sq ' + cls; n.innerHTML = icon(name); n.setAttribute('aria-label', tip); n.dataset.tip = tip; n.addEventListener('click', fn); el.append(n); };
     act('play', 'Load rhythm', () => { stop(); restore(r); closeAll(); changed(); });
+    if (r === BASIC) return el;
     act('refresh', 'Update with current pattern', () => { Object.assign(r, rhythm()); write('dm_rhythms', rhythms); hideTip(); drawRhythms(); });
     act('trash', 'Delete rhythm', () => { doomed = r; $('delTitle').textContent = `Delete "${r.name}"?`; open('delDlg'); }, 'danger');
     return el;
   }));
+  if (!rhythms.length) list.insertAdjacentHTML('beforeend', '<p class="none">Beats you save will show here.</p>');
 };
 const addRhythm = () => {
   const name = $('rhyName').value.trim(); if (!name) return;
@@ -1072,13 +1069,8 @@ const arrange = () => {
 for (const q of [short, narrow]) q.addEventListener('change', arrange);
 $('bpmInput').addEventListener('blur', () => setTimeout(arrange, 350));
 const saved = read('dm_settings', null);
-if (saved) {
-  restore(saved);
-  if (kitIds.includes(saved.kit)) S.kit = saved.kit;
-  if (typeof saved.master === 'number') S.master = clamp(saved.master, 0, 1);
-  if (Array.isArray(saved.vols)) S.vols = S.vols.map((v, i) => typeof saved.vols[i] === 'number' ? clamp(saved.vols[i], 0, 1) : v);
-  if (Array.isArray(saved.kitNames)) S.kitNames = S.kitNames.map((n, i) => String(saved.kitNames[i] ?? '').trim() || n);
-}
+/* Every visit starts from the basic beat and default settings. Only kit names and kit sounds carry over. */
+if (Array.isArray(saved?.kitNames)) S.kitNames = S.kitNames.map((n, i) => String(saved.kitNames[i] ?? '').trim() || n);
 arrange();
 (async () => {
   try {
