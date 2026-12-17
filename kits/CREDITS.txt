@@ -1,0 +1,15 @@
+The recorded drum kits are made from these public domain (CC0 1.0) libraries.
+No credit is required; it is given here with thanks.
+
+Acoustic, Funk ........ Unruly Drums, by Karoryfer Samples
+Rock, some toms ....... Big Rusty Drums, by Karoryfer Samples
+Funk snare ............ Frankensnare, by Karoryfer Samples
+Brushes, cajon ........ Swirly Drums, by Karoryfer Samples
+Vintage ............... Gogodze Phu Vol II, by Karoryfer Samples
+Jazz, Big room, Lo-fi,
+cymbals in Vintage,
+cowbell, Latin ........ Virtuosity Drums, by Versilian Studios
+Handclaps ............. Versilian Community Sample Library (VCSL)
+
+Sources: github.com/sfzinstruments and github.com/sgossner/VCSL
+Changes: microphones mixed, trimmed, tuned, lightly shaped, and joined into one file per kit.
