@@ -159,7 +159,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .desk .track .name{width:74px;flex:none}
 .desk .track .slider{flex:1}
 .barJoin{display:flex;background:var(--up);border-radius:8px}.barJoin .timeBtn{min-width:52px}.barJoin .tabs{gap:0;border-left:1px solid #454c66}.barJoin .tabs button{min-width:0;width:32px;padding:0}
-@media (max-width:1340px){.barJoin .tabs button{width:26px}.desk .tools .slider{width:68px}.desk .tools{column-gap:9px}}
+@media (max-width:1500px){.desk .tools .slider{width:68px}.desk .tools{column-gap:8px}}
+@media (max-width:1340px){.barJoin .tabs button{width:26px}.desk .tools .val{display:none}#share{font-size:0;gap:0;width:44px;padding:0}.desk .tools .timeBtn{padding:0 6px 0 10px;min-width:64px}.desk .barJoin .timeBtn{min-width:46px}}
 .desk.metro main{--lb:110px!important}
 @media (max-width:1023px){.desk main{--lb:216px;padding-inline:16px}.desk .track .name{width:66px;font-size:13px}.desk .track .lb{padding-right:10px;gap:6px}.desk .ms{width:28px}.desk .top,.desk .tools{padding-inline:16px}}
 
@@ -424,6 +425,7 @@ kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-
     <div><span class="l">Bars</span><div class="barJoin" id="deskBars" role="group" aria-label="Bars"><button class="btn timeBtn" id="barsBtn" data-act="drop" data-v="bars" aria-haspopup="dialog" aria-expanded="false" aria-label="Number of bars" data-icon-after="chevron-down"><span data-out="bars"></span></button></div></div>
     <div><span class="l" data-tip="Subdivision: steps per beat">Sub</span><div class="step2"><button data-act="subDown" aria-label="Fewer subdivisions" data-icon="minus"></button><b data-out="sub">4</b><button data-act="subUp" id="subUp" aria-label="More subdivisions" data-icon="plus"></button></div></div>
     <div><span class="l">Swing</span><button class="btn timeBtn" id="swingBtn" data-act="drop" data-v="swing" aria-haspopup="dialog" aria-expanded="false" aria-label="Swing" data-icon-after="chevron-down"><span data-out="swing"></span></button></div>
+    <div class="drumOnly"><span class="l">Reverb</span><button class="btn timeBtn" id="reverbBtn" data-act="drop" data-v="reverb" aria-haspopup="dialog" aria-expanded="false" aria-label="Reverb" data-icon-after="chevron-down"><span data-out="reverb"></span></button></div>
     <div><span class="l">Volume</span><span data-slider="master"></span><span class="val" data-out="master"></span></div>
     <div class="files">
       <button class="btn sq" id="layout" data-act="turn" aria-label="Turn the grid" data-icon="monitor"></button>
@@ -522,6 +524,7 @@ kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-
   <div class="sh"><h2>Mixer</h2><button class="done" data-act="close" aria-label="Done" data-icon="x"><span>Done</span></button></div>
   <div class="body">
     <div class="mix master"><span class="who">Master</span><span data-slider="master"></span><span class="val" data-out="master"></span></div>
+    <div class="mix master drumOnly"><span class="who">Reverb</span><span data-slider="reverb"></span><span class="val" data-out="reverb"></span></div>
     <div id="mixRows" class="drumOnly"></div>
   </div>
 </dialog>
@@ -818,7 +821,7 @@ const clickBars = (G, bars) => adapt([0, 1, 2, 3].map(t => Array.from({length:G.
 
 /* ---------- State ---------- */
 const S = {
-  bpm:120, time:'4/4', sub:4, bars:1, swing:0, swingOn:8, master:.8, kit:DEFAULT_KIT,
+  bpm:120, time:'4/4', sub:4, bars:1, swing:0, swingOn:8, master:.8, reverb:0, kit:DEFAULT_KIT,
   kitNames:Array.from({length:KIT_COUNT}, (_, i) => `Custom ${i + 1}`),
   vols:DRUMS.map(() => 1), muted:new Set(), soloed:new Set(),
   pattern:BASIC.pattern.map(r => [...r]),
@@ -865,6 +868,43 @@ const LIMIT = Float32Array.from({length:8193}, (_, i) => { const x = (i / 4096 -
 const bus = ctx => {
   if (!buses.has(ctx)) { const g = ctx.createGain(), s = ctx.createWaveShaper(); g.gain.value = .25; s.curve = LIMIT; g.connect(s).connect(ctx.destination); buses.set(ctx, g); }
   return buses.get(ctx);
+};
+/* The Reverb slider: one studio room for every kit, after the kit's own mix. The lows stay dry, so the kick stays tight.
+   At 0 it isn't connected at all, so nothing changes in the sound. */
+const airs = new WeakMap(), airRooms = new Map();
+const airRoom = rate => {
+  if (!airRooms.has(rate)) {
+    const n = Math.floor(rate * 1.9), b = new AudioBuffer({length:n, sampleRate:rate, numberOfChannels:2});
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c); let seed = 71 + c * 9973, low = 0, sum = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / rate, dark = 1 - Math.exp(-2 * Math.PI * (1500 + 7000 * Math.exp(-t / .35)) / rate);       // the tail gets darker as it fades, like a real room
+        seed = (seed * 16807) % 2147483647; low += dark * (seed / 1073741823.5 - 1 - low);
+        d[i] = low * Math.min(1, t / .012) * Math.exp(-t / .21) * Math.min(1, (1.9 - t) / .2);
+      }
+      for (const [ms, v] of [[7, .5], [13, -.42], [19, .36], [29, -.3], [41, .24]]) d[Math.floor((ms + c * 1.7) * rate / 1000)] += v;   // the first reflections off the walls
+      for (const v of d) sum += v * v; for (let i = 0, k = 1 / Math.sqrt(sum); i < n; i++) d[i] *= k;
+    }
+    airRooms.set(rate, b);
+  }
+  return airRooms.get(rate);
+};
+const airGain = () => .62 * S.reverb ** 1.1;
+/* Where drums go in: straight to the limiter, and to the room when Reverb is up */
+const drumsIn = ctx => {
+  let a = airs.get(ctx);
+  if (!a) { a = {dry:ctx.createGain(), wet:null}; a.dry.connect(bus(ctx)); airs.set(ctx, a); }
+  if (!a.wet && S.reverb > 0) {
+    const cut = ctx.createBiquadFilter(), wait = ctx.createDelay(.1), verb = ctx.createConvolver(); a.wet = ctx.createGain();
+    cut.type = 'highpass'; cut.frequency.value = 260; cut.Q.value = .6; wait.delayTime.value = .014; verb.normalize = false; verb.buffer = airRoom(ctx.sampleRate); a.wet.gain.value = airGain();
+    a.dry.connect(cut).connect(wait).connect(verb).connect(a.wet).connect(bus(ctx)); a.cut = cut;
+  }
+  return a.dry;
+};
+const setAir = ctx => {
+  const a = ctx && airs.get(ctx); if (!a) return; drumsIn(ctx); if (!a.wet) return;
+  a.wet.gain.setTargetAtTime(airGain(), ctx.currentTime, .03);
+  if (!S.reverb) { const {wet, cut} = a; a.wet = null; setTimeout(() => { wet.disconnect(); a.dry.disconnect(cut); }, 300); }
 };
 const tone = (ctx, type, from, to, dur, gain, at) => {
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -977,7 +1017,7 @@ const deskOf = (ctx, kit) => {
   verb.connect(c); let end = c;
   for (const [type, f, gain, q] of master) { const e = ctx.createBiquadFilter(); e.type = type; e.frequency.value = f; e.gain.value = gain; e.Q.value = q; end = end.connect(e); }
   const top = ctx.createDynamicsCompressor(); Object.entries({threshold:-2.5, knee:0, ratio:20, attack:.001, release:.08}).forEach(([k, v]) => top[k].value = v);   // catches the peaks cleanly, so nothing has to be clipped
-  const lift = ctx.createGain(); lift.gain.value = level * (BALANCE[kit]?.level ?? 1); end.connect(lift).connect(top).connect(out).connect(bus(ctx)); out.gain.value = .95;
+  const lift = ctx.createGain(); lift.gain.value = level * (BALANCE[kit]?.level ?? 1); end.connect(lift).connect(top).connect(out).connect(drumsIn(ctx)); out.gain.value = .95;
   for (const d in send) { sends[d] = ctx.createGain(); sends[d].gain.value = send[d]; sends[d].connect(verb); }
   const desk = {kit, in:c, sends, out}; desks.set(ctx, desk); return desk;
 };
@@ -985,7 +1025,7 @@ const playSample = (ctx, buffer, gain, at, cut, desk, drum) => {
   const s = ctx.createBufferSource(), g = ctx.createGain();
   s.buffer = buffer; g.gain.setValueAtTime(gain, at);
   if (cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; s.connect(f).connect(g); } else s.connect(g);
-  if (desk) { g.connect(desk.in); g.connect(desk.sends[drum]); } else g.connect(bus(ctx));
+  if (desk) { g.connect(desk.in); g.connect(desk.sends[drum]); } else g.connect(drumsIn(ctx));
   made.push(g); s.start(at); return g;
 };
 /* Volumes only, set by measuring every drum: `level` makes all kits equally loud, the rest balances the drums inside a kit.
@@ -1237,7 +1277,7 @@ const paint = () => {
   volDraws.forEach(f => f()); sliders.forEach(f => f());
   all('.drumOnly,.kitOnly,.landOnly', el => { const c = el.classList; el.hidden = c.contains('drumOnly') && S.metronome || c.contains('kitOnly') && (S.metronome || !custom) || c.contains('landOnly') && L !== 'land'; });
   out('kit', kitStatus()); out('editKit', 'Edit ' + kitLabel()); $('editKit').dataset.tip = 'Edit ' + kitLabel();
-  out('bpm', S.bpm); $('bpmText').textContent = S.bpm; out('sub', S.sub); out('swing', Math.round(S.swing * 200) + '%'); out('master', Math.round(S.master * 100) + '%');
+  out('bpm', S.bpm); $('bpmText').textContent = S.bpm; out('sub', S.sub); out('swing', Math.round(S.swing * 200) + '%'); out('master', Math.round(S.master * 100) + '%'); out('reverb', Math.round(S.reverb * 100) + '%');
   const unit = swingUnit(), can = swings();
   out('time', S.time); press('type', G().type);
   if (dropKind === 'time' && $('dropSlider')?.dataset.most !== String(maxSub(S.time)) && L === 'land') fillDrop(), press('type', G().type);   // longer bars allow fewer steps
@@ -1334,6 +1374,7 @@ all('.typeChips', el => el.innerHTML = TYPE_CHIPS); all('.swingChips', el => el.
 const count = n => Array.from({length:n}, (_, i) => i + 1);
 const DROPS = {
   swing:{label:'Swing', text:() => Math.round(S.swing * 200) + '%', slider:() => ({label:'Swing', min:0, max:.5, step:.01, get:() => S.swing, set:setSwing}), ticks:() => [0, 50, 100], chips:SWING_CHIPS},
+  reverb:{label:'Reverb', text:() => Math.round(S.reverb * 100) + '%', slider:() => SLIDERS.reverb, ticks:() => [0, 50, 100]},
   bars:{label:'Bars', text:() => S.bars, slider:() => ({label:'Bars', min:1, max:4, step:1, get:() => S.bars, set:setBars}), ticks:() => count(4)},
   sub:{label:'Subdivision', text:() => S.sub + ' per beat', slider:() => ({...SUB, max:maxSub(S.time)}), ticks:() => count(maxSub(S.time))},
   share:{label:'Share beat', text:() => '', slider:() => null, list:() => [['shareLink', 'share', 'Send link', !!navigator.share], ['copyLink', 'link', 'Copy link', 1], ['saveFile', 'download', 'Save rhythm file', 1], ['wav', 'file-audio', 'Export as WAV', 1]].filter(r => r[3]).map(([act, pic, name]) => `<button class="act" data-act="${act}">${icon(pic)}<span>${name}</span></button>`).join('')},
@@ -1365,7 +1406,8 @@ const flip = (set, i) => { if (!set.delete(i)) set.add(i); paint(); };
 const SLIDERS = {
   bpm:{label:'Tempo', min:10, max:320, step:1, get:() => S.bpm, set:setBpm},
   swing:{label:'Swing', min:0, max:.5, step:.01, get:() => S.swing, set:setSwing},
-  master:{label:'Master volume', min:0, max:1, step:.05, get:() => S.master, set:v => { S.master = v; changed(); }}
+  master:{label:'Master volume', min:0, max:1, step:.05, get:() => S.master, set:v => { S.master = v; changed(); }},
+  reverb:{label:'Reverb', min:0, max:1, step:.05, get:() => S.reverb, set:v => { S.reverb = v; setAir(audio); changed(); }}
 };
 all('[data-slider]', el => sliders.push(makeSlider(el, SLIDERS[el.dataset.slider])));
 const open = id => { hideTip(); const d = $(id); d.tabIndex = -1; d.showModal(); d.focus(); };   // the window itself takes the focus, so no button starts with a box around it
