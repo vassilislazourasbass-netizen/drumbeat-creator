@@ -112,6 +112,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .note{color:var(--yel);font-size:12px}
 .pad{flex:1 1 0;min-width:0;min-height:0;border:1px solid;border-radius:5px;position:relative;overflow:hidden}
 .dense .pads{gap:2px!important}.dense .beat{margin-left:4px!important}.small .dense .pads{gap:1px!important}.dense .pad{border-radius:3px}
+.pad.gho::before{content:"";position:absolute;inset:auto 0 0;height:42%;background:currentColor}
 .pad.acc::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:#fff}
 .ms{width:30px;height:30px;border-radius:7px;background:var(--up);color:var(--mut);font-size:13px;font-weight:700;flex:none}
 .ms.m[aria-pressed=true]{background:#e98aa6;color:#12141c}
@@ -252,6 +253,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #menu{position:fixed;z-index:50;overflow-y:auto;overscroll-behavior:contain;background:var(--up);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(0 0 0/.5);padding:4px;animation:fade .12s}
 #menu div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:40px;padding:0 12px;border-radius:7px;font-weight:500;white-space:nowrap;cursor:pointer}
 @media (pointer:coarse){#menu div{min-height:44px}}
+#menu .sep{border-top:1px solid #454c66;border-radius:0 0 7px 7px;margin-top:4px}
 #menu .hi{background:var(--blue);color:#fff}
 #menu .icon{width:17px;height:17px;color:var(--yel)}
 #tip{position:fixed;z-index:60;border-radius:6px;background:var(--txt);color:var(--bg);padding:5px 10px;font-size:13px;line-height:18px;pointer-events:none;white-space:nowrap}
@@ -554,36 +556,175 @@ const CLICKS = [
   {name:'Click 2', short:'C2', color:'#33cca6', sound:'click2'},
   {name:'Click 3', short:'C3', color:'#9a5fd0', sound:'click3'}
 ];
-const ACCENT_GAIN = 1.6, ACCENT_SLOT = 100, DEFAULT_KIT = '808', KIT_COUNT = 10;
+const ACCENT_SLOT = 100, DEFAULT_KIT = '808', KIT_COUNT = 10;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const fit = (row, n) => Array.from({length:n}, (_, i) => row[i] ?? 0);
+/* ---------- Sound library ----------
+   Every drum is modelled in code and drawn into memory once, so there are no sound files to download. Sounds peak at 1;
+   MIX sets how loud each drum sits. */
+const RATE = 44100, TAU = Math.PI * 2;
+const random = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2147483648 - 1; };
+const biquad = (type, f, q = .707) => {
+  const w = TAU * Math.min(f, 20000) / RATE, c = Math.cos(w), a = Math.sin(w) / (2 * q), n = 1 + a;
+  const [b0, b1, b2] = type === 'lp' ? [(1 - c) / 2, 1 - c, (1 - c) / 2] : type === 'hp' ? [(1 + c) / 2, -1 - c, (1 + c) / 2] : [a, 0, -a];
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  return x => { const y = (b0 * x + b1 * x1 + b2 * x2 + 2 * c * y1 - (1 - a) * y2) / n; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; };
+};
+const draw = (secs, voice) => { const d = new Float32Array(Math.ceil(secs * RATE)); for (let i = 0; i < d.length; i++) d[i] = voice(i / RATE); return d; };
+const fall = (t, time) => Math.exp(-t / time);
+const warm = (x, amount) => Math.tanh(x * amount) / Math.tanh(amount);
+/* A struck object: many ringing tones, each [frequency, loudness, decay] */
+const ring = list => {
+  const n = list.length, re = new Float64Array(n), im = new Float64Array(n), c = new Float64Array(n), s = new Float64Array(n);
+  list.forEach(([f, amp, time], k) => { const w = TAU * f / RATE, d = fall(1 / RATE, time); im[k] = amp; c[k] = Math.cos(w) * d; s[k] = Math.sin(w) * d; });
+  return () => { let y = 0; for (let k = 0; k < n; k++) { const a = re[k] * c[k] + im[k] * s[k]; im[k] = im[k] * c[k] - re[k] * s[k]; re[k] = a; y += a; } return y; };
+};
+const squares = list => { const ph = list.map((_, i) => i * .17); return () => { let y = 0; for (let k = 0; k < ph.length; k++) { ph[k] += list[k] / RATE; if (ph[k] >= 1) ph[k]--; y += ph[k] < .5 ? 1 : -1; } return y / ph.length; }; };
+const finish = d => {
+  const dc = biquad('hp', 22); let top = 0; const end = Math.min(d.length, 400);
+  for (let i = 0; i < d.length; i++) { d[i] = dc(d[i]); if (i >= d.length - end) d[i] *= (d.length - i) / end; top = Math.max(top, Math.abs(d[i])); }
+  for (let i = 0; i < d.length; i++) d[i] /= top || 1;
+  return d;
+};
+/* A small room: a handful of soft early echoes */
+const room = (d, amount, size, seed) => {
+  const r = random(seed), out = new Float32Array(d.length + Math.ceil(size * RATE)), lp = biquad('lp', 5200), wet = new Float32Array(out.length);
+  out.set(d);
+  for (let k = 0; k < 22; k++) { const at = .004 + (k + r() * .4 + .4) / 22 * size, off = Math.floor(at * RATE), g = (k % 2 ? -1 : 1) * Math.exp(-3.2 * at / size); for (let i = 0; i < d.length && i + off < wet.length; i++) wet[i + off] += d[i] * g; }
+  for (let i = 0; i < out.length; i++) out[i] += lp(wet[i]) * amount;
+  return out;
+};
+
+const V = {
+  kick:({low, high, bend, time, click = .3, tone = 3200, drive = 1.6, snap = 0, skin = 0, len = .6}) => {
+    const n = random(11), bp = biquad('bp', tone, .8), thud = biquad('lp', 420), hit = ring([[low * 2.3, skin, .05], [low * 3.6, skin * .6, .035]]); let ph = 0;
+    return draw(len, t => {
+      ph += TAU * (low + (high - low) * fall(t, bend) + snap * fall(t, .0022)) / RATE;
+      const w = n(), body = Math.sin(ph) * fall(t, time) * Math.min(1, t / .0012);
+      return warm(body + hit() + thud(w) * skin * 1.2 * fall(t, .03), drive) + bp(w) * click * 2.2 * fall(t, .0045);
+    });
+  },
+  snare:({tones, tone = .7, wires = 1, time = .12, body = .07, hp = 900, bright = 5200, crack = .5, drive = 1.4, len = .45}) => {
+    const n = random(23), h = biquad('hp', hp), b = biquad('bp', bright, .5), m = biquad('bp', 1900, .7), sk = ring(tones.map(([f, a]) => [f, a, body * (tones[0][0] / f) ** .6])), pop = biquad('hp', 2500);
+    return draw(len, t => {
+      const w = n(), e = .6 * fall(t, time) + .4 * fall(t, time * .28);
+      return warm(sk() * tone + (h(w) * .35 + b(w) * .9 + m(w) * .6) * wires * e * Math.min(1, t / .0015) + pop(w) * crack * fall(t, .0035), drive);
+    });
+  },
+  clap:({low = 1150, tail = .085, spread = .0105, q = 1, air = .35, len = .4}) => {
+    const n = random(37), b = biquad('bp', low, q), c = biquad('bp', low * 2.3, .8), h = biquad('hp', 450), hits = [0, spread, spread * 2.1, spread * 3];
+    return draw(len, t => { const w = n(); let e = t >= hits[3] ? .75 * fall(t - hits[3], tail) : 0; for (const at of hits) if (t >= at) e += fall(t - at, .0042); return h(b(w) * 1.6 + c(w) * air) * e; });
+  },
+  hat:({time, tune = 1, hp = 7000, metal = .6, air = .5, stick = .3, len}) => {
+    const n = random(41), sq = squares([205.3, 304.4, 369.6, 522.7, 540, 800].map(f => f * 2.1 * tune)), bells = ring(Array.from({length:14}, (_, k) => [3300 * tune * 1.093 ** k * (1 + .03 * Math.sin(k * 7)), .16, time * 1.3])), h = biquad('hp', hp), h2 = biquad('hp', hp * .7), soft = biquad('lp', 11500), p = biquad('bp', 5200 * tune, 1.2);
+    return draw(len ?? Math.min(1, time * 7), t => { const w = n(), e = fall(t, time) * .8 + fall(t, time * .25) * .4; return soft(h2(h(sq() * metal * 1.5 * e + w * air * e + bells() * metal))) + p(w) * stick * fall(t, .003); });
+  },
+  cowbell:({f = [540, 800], time = .11, soft = false, len = .5}) => {
+    const sq = squares(f), b = biquad('bp', (f[0] + f[1]) * .62, 1.1), r = ring([[f[0], 1, time], [f[1] * 1.02, .8, time * .9], [f[0] * 2.71, .35, time * .4], [f[1] * 3.1, .3, time * .25], [f[1] * 4.6, .2, time * .12]]);
+    return draw(len, t => soft ? r() : b(sq()) * (fall(t, .012) + .65 * fall(t, time)));
+  },
+  tom:({f, drop = .5, bend = .03, time = .2, skin = .3, drive = 1.2, over = .25, len = .7}) => {
+    const n = random(53), lp = biquad('lp', f * 9), b = biquad('bp', 2600, .7), o = ring([[f * 1.59, over, time * .4], [f * 2.14, over * .7, time * .28], [f * 2.65, over * .4, time * .2]]); let ph = 0;
+    return draw(len, t => { ph += TAU * f * (1 + drop * fall(t, bend)) / RATE; const w = n(); return warm(Math.sin(ph) * fall(t, time) * Math.min(1, t / .001) + o() + lp(w) * skin * .8 * fall(t, .018), drive) + b(w) * skin * .9 * fall(t, .004); });
+  },
+  cymbal:({low = 420, high = 13000, count = 64, time = 1, air = .5, airTime = .3, hp = 300, ping = 0, pingAt = 3600, bell = 0, seed = 61, len = 2.4}) => {
+    const r = random(seed), n = random(seed + 1), h = biquad('hp', hp), w1 = biquad('hp', 5000), st = biquad('bp', pingAt, 1.1);
+    const list = Array.from({length:count}, (_, k) => { const f = low * (high / low) ** ((k + .5 + r() * .5) / count); return [f, (.35 + .65 * Math.abs(r())) * (f < 1200 ? .5 : 1), time * (2500 / f) ** .4 * (.7 + .3 * Math.abs(r()))]; });
+    if (bell) list.push([pingAt * .31, bell * 4, time * .7], [pingAt * .47, bell * 3, time * .6], [pingAt * .82, bell * 3, time * .5]);
+    if (ping) for (const m of [1, 1.21, 1.47, 1.83, 2.2]) list.push([pingAt * m, ping * 2.2 / m, time * .22]);
+    const rr = ring(list);
+    return draw(len, t => { const w = n(); return h(rr() * .12 * Math.min(1, t / .002) + w1(w) * air * .5 * (fall(t, airTime) + .5 * fall(t, .04)) + st(w) * (ping ? 1.1 : .5) * fall(t, .004)); });
+  },
+  shaker:({time = .04, rise = .012, f = 6800, len = .16}) => { const n = random(71), b = biquad('bp', f, .9), h = biquad('hp', 3500); return draw(len, t => h(b(n())) * (t < rise ? (t / rise) ** 2 : fall(t - rise, time))); },
+  jingle:({time = .16, len = .6}) => { const n = random(73), h = biquad('hp', 5500), r = ring(Array.from({length:18}, (_, k) => [5200 + k * 520 + 130 * Math.sin(k * 5), .12, time * (1.2 - k * .03)])); return draw(len, t => r() * (.6 + .4 * Math.cos(t * 190) * fall(t, .05)) + h(n()) * .4 * fall(t, .03)); },
+  hand:({f, time = .16, slap = .2, drop = .12, len = .5}) => { const n = random(79), b = biquad('bp', f * 5.5, .9), r = ring([[f * 1.5, .22, time * .5], [f * 2.02, .25, time * .4], [f * 2.9, .18, time * .25], [f * 4.1, .12, time * .12]]); let ph = 0; return draw(len, t => { ph += TAU * f * (1 + drop * fall(t, .012)) / RATE; return Math.sin(ph) * fall(t, time) + r() + b(n()) * slap * 2.5 * fall(t, .006); }); },
+  wood:({f = 2450, time = .022, len = .16}) => { const r = ring([[f, 1, time], [f * 1.52, .35, time * .6], [f * 2.7, .2, time * .3]]); return draw(len, () => r()); },
+  chip:({from, to = from, bend = .05, time, buzz = 0, wave = 'square', len}) => { const n = random(83); let ph = 0, hold = 0, step = 0; return draw(len ?? time * 6, t => { ph += (to + (from - to) * fall(t, bend)) / RATE; step += (buzz || 1) / RATE; if (step >= 1) { step--; hold = n() > 0 ? 1 : -1; } const x = ph % 1; return (buzz ? hold : wave === 'square' ? x < .5 ? 1 : -1 : 1 - 4 * Math.abs(x - .5)) * Math.round(fall(t, time) * 15) / 15; }); }
+};
+
+const acoustic = {
+  kick:() => room(V.kick({low:58, high:120, bend:.016, time:.13, click:.42, tone:2900, skin:.35, drive:1.5}), .16, .07, 1),
+  snare:() => room(V.snare({tones:[[196, 1], [318, .65], [452, .4], [690, .22]], tone:.62, wires:.95, time:.13, body:.085, crack:.55}), .22, .09, 2),
+  hat:() => V.hat({time:.028, tune:1.05, hp:4800, metal:.4, air:.6, stick:.45}),
+  openHat:() => V.hat({time:.2, tune:1.05, hp:4400, metal:.5, air:.5, stick:.4, len:1}),
+  clap:() => room(V.clap({low:1300, tail:.06, spread:.013, q:.8, air:.6}), .3, .1, 3),
+  cowbell:() => V.cowbell({f:[587, 870], soft:true, time:.1}),
+  hiTom:() => room(V.tom({f:168, drop:.28, time:.22, over:.32}), .16, .08, 4),
+  midTom:() => room(V.tom({f:124, drop:.28, time:.27, over:.32}), .16, .08, 5),
+  lowTom:() => room(V.tom({f:84, drop:.3, time:.34, over:.32, len:.9}), .16, .08, 6),
+  crash:() => V.cymbal({low:380, count:72, time:.95, air:.55, airTime:.4}),
+  ride:() => V.cymbal({low:520, high:11000, count:52, time:1.1, air:.1, airTime:.2, ping:.75, pingAt:3300, seed:67, len:2})
+};
+const crushed = make => { const d = make(), lp = biquad('lp', 5200), lp2 = biquad('lp', 7000); let hold = 0; return d.map((x, i) => { const y = lp(x); if (i % 3 === 0) hold = Math.round(warm(y, 1.6) * 40) / 40; return lp2(hold); }); };
+/* Kits. A missing drum falls back to the default kit. free: closed and open hat don't cut each other */
+const KITS = {
+  '808':{name:'Default kit', sounds:{
+    kick:() => V.kick({low:50, high:165, bend:.02, time:.15, click:.34, tone:3600, snap:260, skin:.12, drive:1.35}),
+    snare:() => room(V.snare({tones:[[188, 1], [331, .6], [476, .25]], tone:.75, time:.115, body:.075, crack:.6, bright:5600, drive:1.7}), .12, .05, 7),
+    hat:() => V.hat({time:.026, hp:6000, metal:.55, air:.55, stick:.3}), openHat:() => V.hat({time:.17, hp:5600, metal:.6, air:.5, stick:.25, len:.9}),
+    clap:() => V.clap({}), cowbell:() => V.cowbell({}),
+    hiTom:() => V.tom({f:172, time:.19}), midTom:() => V.tom({f:122, time:.24}), lowTom:() => V.tom({f:82, time:.3, len:.85}),
+    crash:() => V.cymbal({low:460, time:.85, air:.6, airTime:.45, seed:101}), ride:() => V.cymbal({low:600, high:12000, count:48, time:.9, air:.12, ping:.7, pingAt:3900, bell:.1, seed:103, len:1.8})}},
+  acoustic:{name:'Acoustic', sounds:acoustic},
+  jazz:{name:'Jazz', sounds:{...acoustic,
+    kick:() => room(V.kick({low:74, high:118, bend:.02, time:.2, click:.16, tone:1800, skin:.45, drive:1.1, len:.8}), .2, .1, 8),
+    snare:() => room(V.snare({tones:[[228, 1], [372, .6], [540, .35]], tone:.42, wires:.75, time:.15, body:.07, crack:.22, bright:6200, hp:1500, drive:1.05}), .28, .12, 9),
+    hat:() => V.hat({time:.034, tune:.96, hp:5200, metal:.45, air:.4, stick:.2}), openHat:() => V.hat({time:.24, tune:.96, hp:4800, metal:.55, air:.35, stick:.15, len:1}),
+    hiTom:() => room(V.tom({f:215, drop:.16, time:.26, over:.4, skin:.2}), .2, .1, 10), midTom:() => room(V.tom({f:158, drop:.16, time:.3, over:.4, skin:.2}), .2, .1, 11), lowTom:() => room(V.tom({f:104, drop:.16, time:.38, over:.4, skin:.2, len:.9}), .2, .1, 12),
+    crash:() => V.cymbal({low:300, high:9500, count:66, time:1.2, air:.3, airTime:.5, seed:107, len:2.6}), ride:() => V.cymbal({low:360, high:8200, count:58, time:1.4, air:.07, ping:.6, pingAt:2500, seed:109, len:2.4})}},
+  deep:{name:'Analog deep', sounds:{
+    kick:() => V.kick({low:44, high:120, bend:.012, time:.42, click:.1, tone:2200, snap:90, drive:1.35, len:1.5}),
+    snare:() => V.snare({tones:[[178, 1], [332, .7]], tone:.75, wires:.65, time:.085, body:.06, crack:.2, bright:6500, hp:2200, drive:1.1}),
+    hat:() => V.hat({time:.02, hp:8200, metal:.95, air:.08, stick:.05}), openHat:() => V.hat({time:.19, hp:7600, metal:.95, air:.08, stick:.05, len:.95}),
+    clap:() => V.clap({low:1020, tail:.11, q:1.5, air:.2}), cowbell:() => V.cowbell({time:.16, len:.7}),
+    hiTom:() => V.tom({f:196, drop:.22, time:.2, skin:.06, over:0, drive:1.05}), midTom:() => V.tom({f:142, drop:.22, time:.26, skin:.06, over:0, drive:1.05}), lowTom:() => V.tom({f:94, drop:.22, time:.34, skin:.06, over:0, drive:1.05, len:1}),
+    crash:() => V.hat({time:.55, tune:.8, hp:4200, metal:.8, air:.25, stick:.1, len:2}), ride:() => V.hat({time:.34, tune:1.45, hp:6000, metal:.9, air:.06, stick:.2, len:1.4})}},
+  club:{name:'Club', sounds:{
+    kick:() => V.kick({low:48, high:230, bend:.026, time:.19, click:.4, tone:4200, snap:420, drive:2.8, len:.6}),
+    snare:() => V.snare({tones:[[205, 1], [340, .6]], tone:.6, wires:1.1, time:.14, body:.06, crack:.45, bright:6800, hp:1300, drive:1.9}),
+    hat:() => V.hat({time:.03, tune:1.25, hp:7000, metal:.4, air:.75, stick:.2}), openHat:() => V.hat({time:.22, tune:1.25, hp:6600, metal:.45, air:.7, stick:.2, len:1}),
+    clap:() => room(V.clap({low:1250, tail:.12, q:.9, air:.5}), .25, .12, 13), cowbell:() => V.cowbell({f:[562, 845], time:.08}),
+    hiTom:() => V.tom({f:180, drop:.9, bend:.045, time:.2, drive:1.9, over:.1}), midTom:() => V.tom({f:128, drop:.9, bend:.045, time:.24, drive:1.9, over:.1}), lowTom:() => V.tom({f:86, drop:.9, bend:.045, time:.3, drive:1.9, over:.1, len:.9}),
+    crash:() => V.cymbal({low:700, high:15000, time:.7, air:.95, airTime:.5, seed:113}), ride:() => V.cymbal({low:900, high:14000, count:44, time:.7, air:.2, ping:.9, pingAt:4700, bell:.25, seed:127, len:1.6})}},
+  lofi:{name:'Lo-fi', sounds:Object.fromEntries(Object.entries(acoustic).map(([k, make]) => [k, () => crushed(make)]))},
+  latin:{name:'Latin percussion', free:true, sounds:{
+    kick:() => room(V.hand({f:72, time:.2, slap:.12, drop:.35, len:.6}), .15, .06, 14), snare:() => V.snare({tones:[[310, 1], [520, .6], [760, .4]], tone:.5, wires:.45, time:.06, body:.04, crack:.8, bright:4200, drive:1.3, len:.3}),
+    hat:() => V.shaker({}), openHat:() => V.jingle({}), clap:() => V.clap({low:1500, tail:.04, spread:.008}), cowbell:() => V.cowbell({f:[620, 915], soft:true, time:.14}),
+    hiTom:() => V.hand({f:392, time:.09, slap:.35}), midTom:() => V.hand({f:212, time:.17, slap:.22}), lowTom:() => V.hand({f:146, time:.22, slap:.18, len:.6}),
+    crash:() => V.jingle({time:.5, len:1.6}), ride:() => V.wood({})}},
+  chip:{name:'8-bit', sounds:{
+    kick:() => V.chip({from:260, to:42, bend:.03, time:.1, wave:'triangle'}), snare:() => V.chip({from:200, time:.07, buzz:9000}), hat:() => V.chip({from:200, time:.018, buzz:30000}), openHat:() => V.chip({from:200, time:.1, buzz:30000}),
+    clap:() => V.chip({from:200, time:.05, buzz:5200}), cowbell:() => V.chip({from:830, time:.07}), hiTom:() => V.chip({from:420, to:200, time:.09}), midTom:() => V.chip({from:300, to:140, time:.1}), lowTom:() => V.chip({from:210, to:90, time:.12}),
+    crash:() => V.chip({from:200, time:.35, buzz:16000}), ride:() => V.chip({from:1660, time:.06})}}
+};
+const MIX = {kick:.56, snare:.5, hat:.2, openHat:.22, clap:.42, cowbell:.24, hiTom:.46, midTom:.48, lowTom:.52, crash:.36, ride:.24};
 /* ---------- Built-in beats: can't be changed or deleted. The first one loads every time the app opens ----------
-   One line per drum: x = hit, X = accent, . = rest, a space between beats. swing: [amount, on 8ths or 16ths] */
+   One line per drum: x = hit, X = accent, o = ghost, . = rest, a space between beats. swing: [amount, on 8ths or 16ths] */
 const beat = (name, bpm, time, subdivisions, lines, {bars = 1, swing = [0, 8]} = {}) => Object.freeze({
   name, bpm, time, subdivisions, bars, swing:swing[0], swingOn:swing[1],
-  pattern:DRUMS.map(d => [...(lines[d.sound] ?? '').replace(/ /g, '')].map(c => c === 'X' ? 2 : c === 'x' ? 1 : 0))
+  pattern:DRUMS.map(d => [...(lines[d.sound] ?? '').replace(/ /g, '')].map(c => '.xXo'.indexOf(c)))
 });
 const BUILT_IN = [
   beat('Basic beat', 120, '4/4', 4, {kick:'x... .... x... ....', snare:'.... x... .... x...', hat:'x.x. x.x. x.x. x.x.'}),
   beat('Rock', 120, '4/4', 4, {kick:'x... .... x.x. ....', snare:'.... X... .... X...', hat:'x.x. x.x. x.x. x.x.'}),
   beat('Half-time rock', 140, '4/4', 4, {kick:'x... .... ..x. ....', snare:'.... .... X... ....', hat:'x.x. x.x. x.x. x.x.'}),
   beat('Motown', 126, '4/4', 4, {kick:'x... ..x. x... ..x.', snare:'x... x... x... x...', hat:'x.x. x.x. x.x. x.x.'}),
-  beat('Funk', 100, '4/4', 4, {kick:'X..x ..x. ..x. ....', snare:'.... X..x .x.. X...', hat:'x.x. x.x. x.x. x.x.'}),
+  beat('Funk', 100, '4/4', 4, {kick:'X..x ..x. ..x. ....', snare:'.... X..o .o.o X..o', hat:'x.x. x.x. x.x. x.x.'}),
   beat('Disco', 118, '4/4', 4, {kick:'x... x... x... x...', snare:'.... X... .... X...', hat:'x... x... x... x...', openHat:'..x. ..x. ..x. ..x.'}),
   beat('House', 124, '4/4', 4, {kick:'X... X... X... X...', clap:'.... x... .... x...', hat:'...x ...x ...x ...x', openHat:'..x. ..x. ..x. ..x.'}),
-  beat('Hip-hop', 90, '4/4', 4, {kick:'X... ...x ..x. ....', snare:'.... X... .... X...', hat:'x.x. x.x. x.x. x.x.'}, {swing:[.2, 16]}),
+  beat('Hip-hop', 90, '4/4', 4, {kick:'X... ...x ..x. ....', snare:'.... X..o .... X...', hat:'x.x. x.x. x.x. x.x.'}, {swing:[.2, 16]}),
   beat('Trap', 140, '4/4', 4, {kick:'X... ..x. ..x. ....', clap:'.... .... X... ....', hat:'x.x. x.xx x.x. xxx.'}),
-  beat('Drum and bass', 172, '4/4', 4, {kick:'X... .... ..x. ....', snare:'.... X... .... X...', hat:'x.x. x.x. x.x. x.x.'}),
+  beat('Drum and bass', 172, '4/4', 4, {kick:'X... .... ..x. ....', snare:'.... X..o .o.. X...', hat:'x.x. x.x. x.x. x.x.'}),
   beat('Reggae one drop', 140, '4/4', 2, {kick:'.. .. X. ..', snare:'.. .. x. ..', hat:'xx Xx xx Xx'}),
   beat('Reggaeton', 94, '4/4', 4, {kick:'X... x... X... x...', snare:'...x ..x. ...x ..x.', hat:'x.x. x.x. x.x. x.x.'}),
-  beat('Blues shuffle', 120, '4/4', 3, {kick:'x.. ... x.. ...', snare:'... X.. ... X..', hat:'x.x x.x x.x x.x'}),
+  beat('Blues shuffle', 120, '4/4', 3, {kick:'x.. ... x.. ...', snare:'..o X.o ..o X.o', hat:'x.x x.x x.x x.x'}),
   beat('Slow blues', 90, '12/8', 1, {kick:'x.. ... x.. ..x', snare:'... X.. ... X..', hat:'xxx xxx xxx xxx'}),
-  beat('Jazz swing', 140, '4/4', 3, {kick:'x.. ... ... ...', hat:'... x.. ... x..', ride:'x.. X.x x.. X.x'}),
-  beat('Jazz waltz', 150, '3/4', 3, {kick:'x.. ... ...', hat:'... x.. ...', ride:'x.. x.x x..'}),
+  beat('Jazz swing', 140, '4/4', 3, {kick:'o.. o.. o.. o..', snare:'... ... ..o ...', hat:'... x.. ... x..', ride:'x.. X.x x.. X.x'}),
+  beat('Jazz waltz', 150, '3/4', 3, {kick:'x.. ... ...', snare:'... ... ..o', hat:'... x.. ...', ride:'x.. x.x x..'}),
   beat('Bossa nova', 130, '4/4', 2, {kick:'x. .x x. .x x. .x x. .x', snare:'x. .x .. x. .. x. .x ..', hat:'xx xx xx xx xx xx xx xx'}, {bars:2}),
-  beat('Samba', 100, '4/4', 4, {kick:'x..x x..x x..x x..x', lowTom:'.... X... .... X...', hat:'XxxX XxxX XxxX XxxX'}),
+  beat('Samba', 100, '4/4', 4, {kick:'x..x x..x x..x x..x', lowTom:'.... X... .... X...', hat:'XooX XooX XooX XooX'}),
   beat('Afro-Cuban 12/8', 180, '12/8', 1, {kick:'x.. ... x.. ...', hat:'x.. x.. x.. x..', cowbell:'x.x .xx .x. x.x'}),
-  beat('Country train', 110, '4/4', 4, {kick:'x... x... x... x...', snare:'xxXx xxXx xxXx xxXx'}),
+  beat('Country train', 110, '4/4', 4, {kick:'x... x... x... x...', snare:'ooXo ooXo ooXo ooXo'}),
   beat('6/8 ballad', 90, '6/8', 2, {kick:'x..... ....x.', snare:'...... X.....', hat:'x.x.x. x.x.x.'}),
   beat('5/4 groove', 130, '5/4', 2, {kick:'x. .x .. x. ..', snare:'.. .. X. .. X.', hat:'xx xx xx xx xx'}),
   beat('7/8 groove', 140, '7/8', 2, {kick:'x... .... x.....', snare:'.... X... ....X.', hat:'x.x. x.x. x.x.x.'})
@@ -618,7 +759,7 @@ const pulseOrder = (n, m) => {
 const adaptBar = (row, A, B) => {
   const out = Array(B.steps).fill(0), hits = row.flatMap((v, i) => v ? [i] : []);
   if (!hits.length) return out;
-  const put = (i, v) => { if (i < B.steps) out[i] = Math.max(out[i], v); };
+  const loud = [0, 2, 3, 1], put = (i, v) => { if (i < B.steps && loud[v] > loud[out[i]]) out[i] = v; };   // if two notes land together, the louder one wins
   if (A.time !== B.time && hits.length > 1) {          // a steady 8th or 16th line stays steady all the way through the new bar
     const gap = hits[1] - hits[0], every = gap / A.per8;
     if ([1, .5, .25].includes(every) && hits.every((h, k) => h === hits[0] + k * gap) && hits.at(-1) + gap === A.steps + hits[0]) {
@@ -688,86 +829,65 @@ const swingDelay = step => {
   return (x < u ? x * most / u : most - (x - u) * most / u) * 30 / S.bpm;
 };
 const kitIndex = id => +id.replace('custom', '');
-const kitLabel = () => S.kit === DEFAULT_KIT ? 'Default kit' : S.kitNames[kitIndex(S.kit)];
+const kitName = id => KITS[id]?.name ?? S.kitNames[kitIndex(id)], kitLabel = () => kitName(S.kit);
 
-/* ---------- Sound ---------- */
+/* ---------- Playing sounds ----------
+   Everything goes through one soft limiter: clean up to 80% of full level, then rounded off, so it can never crackle. */
+const buses = new WeakMap();
+const LIMIT = Float32Array.from({length:8193}, (_, i) => { const x = (i / 4096 - 1) * 4, a = Math.abs(x); return Math.sign(x) * (a < .8 ? a : .8 + .19 * Math.tanh((a - .8) / .19)); });
+const bus = ctx => {
+  if (!buses.has(ctx)) { const g = ctx.createGain(), s = ctx.createWaveShaper(); g.gain.value = .25; s.curve = LIMIT; g.connect(s).connect(ctx.destination); buses.set(ctx, g); }
+  return buses.get(ctx);
+};
 const tone = (ctx, type, from, to, dur, gain, at) => {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(from, at);
   if (to) o.frequency.exponentialRampToValueAtTime(to, at + dur);
   g.gain.setValueAtTime(gain, at); g.gain.exponentialRampToValueAtTime(.001, at + dur);
-  o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + dur + .05);
+  o.connect(g).connect(bus(ctx)); o.start(at); o.stop(at + dur + .05);
 };
-const noise = (ctx, secs) => {
-  const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * secs), ctx.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const s = ctx.createBufferSource(); s.buffer = b; return s;
-};
-const filter = (ctx, type, freq, q) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q; return f; };
-const burst = (ctx, freq, q, dur, gain, at) => {
-  const n = noise(ctx, dur), g = ctx.createGain();
-  g.gain.setValueAtTime(gain, at); g.gain.exponentialRampToValueAtTime(.001, at + dur);
-  n.connect(filter(ctx, 'bandpass', freq, q)).connect(g).connect(ctx.destination); n.start(at); n.stop(at + dur + .05);
-};
-const hat = (ctx, choke, dur, open, v, at) => {
-  const cut = choke.gain;
-  if (cut && at < cut.at + cut.dur) {     // a closed hat cuts the open one: keep its natural fade up to this moment, then end it
-    const g = cut.node.gain, level = cut.peak * (.001 / cut.peak) ** ((at - cut.at) / cut.dur);
-    g.cancelScheduledValues(at); g.exponentialRampToValueAtTime(Math.max(level, .0001), at); g.linearRampToValueAtTime(.0001, at + .008);
-  }
-  choke.gain = null;
-  const g = ctx.createGain(), hp = filter(ctx, 'highpass', 7500);
-  g.gain.setValueAtTime(v * .4, at); g.gain.exponentialRampToValueAtTime(.001, at + dur);
-  hp.connect(g).connect(ctx.destination);
-  for (const f of [205.3, 369.5, 493.8, 740, 987.6, 1975.2]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(hp); o.start(at); o.stop(at + dur + .02); }
-  if (open) {
-    const n = noise(ctx, dur + .06), m = ctx.createGain(); m.gain.value = .45;
-    n.connect(filter(ctx, 'highpass', 10000)).connect(m).connect(g); n.start(at); n.stop(at + dur + .06);
-    choke.gain = {node:g, at, dur, peak:Math.max(v * .4, .001)};
-  }
-};
-const metal = (ctx, type, freqs, cut, dur, stop, gain, at) => {
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(gain, at); g.gain.exponentialRampToValueAtTime(.001, at + dur);
-  (cut ? g.connect(filter(ctx, 'highpass', cut)) : g).connect(ctx.destination);
-  for (const f of freqs) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(g); o.start(at); o.stop(at + stop); }
-};
-const tom = (c, hi, lo, dur, v, t) => { tone(c, 'sine', hi, lo, dur, v * 1.6, t); tone(c, 'triangle', hi * 2.5, hi, .025, v * .5, t); };
-const SOUNDS = {
-  kick:(c, v, t) => { tone(c, 'sine', 72, 36, .55, v * 2.4, t); tone(c, 'sine', 52, 28, .65, v * 1.2, t); tone(c, 'triangle', 155, 72, .03, v * .5, t); },
-  snare:(c, v, t) => { burst(c, 1600, .6, .25, v * 1.5, t); tone(c, 'triangle', 230, 120, .12, v * .9, t); },
-  hat:(c, v, t, k) => hat(c, k, .055, false, v, t),
-  openHat:(c, v, t, k) => hat(c, k, .6, true, v, t),
-  clap:(c, v, t) => { for (let i = 0; i < 4; i++) burst(c, 1200 + i * 90, .7, .05, v * (.9 - i * .1), t + i * .011); },
-  cowbell:(c, v, t) => metal(c, 'square', [562, 845], 0, .5, .55, v * .9, t),
-  hiTom:(c, v, t) => tom(c, 195, 88, .24, v, t),
-  midTom:(c, v, t) => tom(c, 135, 62, .35, v, t),
-  lowTom:(c, v, t) => tom(c, 82, 38, .45, v, t),
-  crash:(c, v, t) => metal(c, 'sawtooth', [205, 298, 413, 610, 854, 1200, 1690, 2380], 5500, 2.5, 2.5, v * .5, t),
-  ride:(c, v, t) => metal(c, 'square', [300, 420, 570, 790, 1100], 6500, .75, .75, v * .28, t),
+const CLICK_SOUNDS = {
   clickAccent:(c, v, t) => tone(c, 'sine', 1500, 0, .04, v, t),
   click1:(c, v, t) => tone(c, 'sine', 820, 0, .03, v * .75, t),
   click2:(c, v, t) => tone(c, 'sine', 550, 0, .03, v * .7, t),
   click3:(c, v, t) => tone(c, 'sine', 380, 0, .02, v * .4, t)
 };
-const samples = new Map();              // kit id -> Map(slot -> AudioBuffer)
+const isCustom = id => id.startsWith('custom');
+const drawn = new Map();                // "kit:drum" -> AudioBuffer, made the first time it is needed
+const soundOf = (kit, drum) => {
+  const from = KITS[kit]?.sounds[drum] ? kit : DEFAULT_KIT, key = from + ':' + drum;
+  if (!drawn.has(key)) { const d = finish(KITS[from].sounds[drum]()), b = new AudioBuffer({length:d.length, sampleRate:RATE, numberOfChannels:1}); b.copyToChannel(d, 0); drawn.set(key, b); }
+  return drawn.get(key);
+};
+/* Gets a kit ready one drum at a time, so nothing stutters. While playing, the last kit carries on until the new one is ready. */
+let heard = DEFAULT_KIT;
+const prepare = kit => { let i = 0; const next = () => { if (kit !== S.kit) return; if (i === DRUMS.length) { heard = kit; return; } soundOf(kit, DRUMS[i++].sound); setTimeout(next, 10); }; setTimeout(next, 60); };
+const prepareNow = () => { S.pattern.forEach((r, t) => r.some(Boolean) && soundOf(S.kit, DRUMS[t].sound)); heard = S.kit; };
+const samples = new Map();              // custom kit id -> Map(slot -> AudioBuffer)
 const kitSamples = id => samples.get(id) ?? samples.set(id, new Map()).get(id);
-const playSample = (ctx, buffer, gain, at) => {
+const HIT = [0, 1, 1.5, .3];            // off, hit, accent, ghost
+const SOFT = {kick:900, snare:3800, clap:2600, cowbell:2600, hiTom:1500, midTom:1200, lowTom:900};   // ghosts are darker as well as quieter; cymbals 7000
+const playSample = (ctx, buffer, gain, at, cut) => {
   const s = ctx.createBufferSource(), g = ctx.createGain();
-  s.buffer = buffer; g.gain.value = gain; s.connect(g).connect(ctx.destination); s.start(at);
+  s.buffer = buffer; g.gain.setValueAtTime(gain, at);
+  if (cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; s.connect(f).connect(g); } else s.connect(g);
+  g.connect(bus(ctx)); s.start(at); return g;
 };
 /* Plays every drum due on one step. Used live and for the WAV export. */
-const playDrums = (ctx, choke, step, at) => {
+const playDrums = (ctx, choke, step, at, kit) => {
   S.pattern.forEach((row, t) => {
-    const hit = row[step];
+    const hit = row[step], drum = DRUMS[t].sound;
     if (!hit || (S.soloed.size ? !S.soloed.has(t) : S.muted.has(t))) return;
-    const vol = S.master * S.vols[t], loud = hit === 2 ? ACCENT_GAIN : 1;
-    if (S.kit !== DEFAULT_KIT) {
-      const own = kitSamples(S.kit), accent = hit === 2 && own.get(t + ACCENT_SLOT);
+    const vol = S.master * S.vols[t], soft = hit === 3 ? SOFT[drum] ?? 7000 : 0;
+    if (isCustom(kit)) {
+      const own = kitSamples(kit), accent = hit === 2 && own.get(t + ACCENT_SLOT);
       if (accent) return playSample(ctx, accent, vol, at);
-      if (own.get(t)) return playSample(ctx, own.get(t), vol * loud, at);
+      if (own.get(t)) return playSample(ctx, own.get(t), vol * .75 * HIT[hit], at, soft);
     }
-    SOUNDS[DRUMS[t].sound](ctx, vol * loud * .75, at, choke);
+    const isHat = (drum === 'hat' || drum === 'openHat') && !KITS[kit]?.free;
+    if (isHat && choke.node) { choke.node.gain.setValueAtTime(choke.level, at); choke.node.gain.linearRampToValueAtTime(0, at + .012); choke.node = null; }   // any hat stops the open one
+    const level = vol * .95 * MIX[drum] * HIT[hit], node = playSample(ctx, soundOf(kit, drum), level, at, soft);
+    if (isHat && drum === 'openHat') { choke.node = node; choke.level = level; }
   });
 };
 
@@ -777,7 +897,7 @@ const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(v
 let saveTimer = 0;
 const autosave = () => {                // quietly keeps kit names (and the last beat, which original.html still reopens)
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => write('dm_settings', {...rhythm(), kit:S.kit, master:S.master, vols:S.vols, kitNames:S.kitNames}), 1500);
+  saveTimer = setTimeout(() => write('dm_settings', {...rhythm(), kit:isCustom(S.kit) ? S.kit : DEFAULT_KIT, master:S.master, vols:S.vols, kitNames:S.kitNames}), 1500);
 };
 const store = (mode, fn) => new Promise((ok, no) => {   // kit sounds live in IndexedDB
   const open = indexedDB.open('drumbeat', 1);
@@ -792,7 +912,7 @@ if (!Array.isArray(rhythms)) rhythms = [];
 
 /* ---------- Sequencer ---------- */
 let audio = null, nextStep = 0, nextTime = 0, loop = 0, marks = new Set();
-const liveChoke = {gain:null};
+const liveChoke = {node:null, level:0};
 const later = (fn, secs) => { const id = setTimeout(() => { marks.delete(id); fn(); }, Math.max(0, secs * 1000)); marks.add(id); };
 const getAudio = () => {
   if (!audio) {
@@ -808,19 +928,19 @@ const tick = () => {
   while (nextTime < ctx.currentTime + .12) {
     if (nextStep < 0) {                 // count-in: one bar of clicks, steps -perBar to -1
       const g = G(), i = nextStep + g.steps, at = nextTime;
-      clickBars(g, 1).forEach((row, t) => { if (row[i]) SOUNDS[CLICKS[t].sound](ctx, S.master * (row[i] === 2 ? ACCENT_GAIN : 1), at); });
+      clickBars(g, 1).forEach((row, t) => { if (row[i]) CLICK_SOUNDS[CLICKS[t].sound](ctx, S.master * (row[i] === 2 ? 1 : .65), at); });
       if (i % g.sub === 0) later(() => { S.count = i / g.sub + 1; paintStep(); }, at - ctx.currentTime);
       nextStep++; nextTime += len; continue;
     }
     const step = nextStep % total(), at = nextTime + swingDelay(step);
-    if (S.metronome) S.clicks.forEach((row, t) => { if (row[step]) SOUNDS[CLICKS[t].sound](ctx, S.master * (row[step] === 2 ? ACCENT_GAIN : 1), at); });
-    else playDrums(ctx, liveChoke, step, at);
+    if (S.metronome) S.clicks.forEach((row, t) => { if (row[step]) CLICK_SOUNDS[CLICKS[t].sound](ctx, S.master * (row[step] === 2 ? 1 : .65), at); });
+    else playDrums(ctx, liveChoke, step, at, heard);
     later(() => { S.count = 0; S.step = step; paintStep(); }, at - ctx.currentTime);
     nextStep = (step + 1) % total(); nextTime += len;
   }
   loop = setTimeout(tick, 25);
 };
-const start = () => { nextStep = S.countIn && !S.metronome ? -perBar() : 0; S.count = 0; nextTime = getAudio().currentTime + .05; S.playing = true; S.step = -1; tick(); paint(); };
+const start = () => { nextStep = S.countIn && !S.metronome ? -perBar() : 0; S.count = 0; if (!S.metronome) prepareNow(); nextTime = getAudio().currentTime + .05; S.playing = true; S.step = -1; tick(); paint(); };
 const stop = () => { clearTimeout(loop); marks.forEach(clearTimeout); marks.clear(); S.playing = false; S.step = -1; S.count = 0; paint(); };
 const toggle = () => S.playing ? stop() : start();
 
@@ -865,7 +985,7 @@ const trackSlider = (host, t) => {
 };
 const msButtons = (t, name) => `<button class="ms m" data-act="mute" data-v="${t}" aria-label="Mute ${name}">M</button><button class="ms s" data-act="solo" data-v="${t}" aria-label="Solo ${name}">S</button>`;
 const buildGrid = () => {
-  const tracks = S.metronome ? CLICKS : DRUMS, n = pages().cols, own = S.metronome || S.kit === DEFAULT_KIT ? new Map() : kitSamples(S.kit), g = $('grid');
+  const tracks = S.metronome ? CLICKS : DRUMS, n = pages().cols, own = S.metronome || !isCustom(S.kit) ? new Map() : kitSamples(S.kit), g = $('grid');
   const pad = (t, c) => `<button class="pad" data-t="${t}" data-c="${c}"></button>`;
   const cols = [...Array(n).keys()], note = t => own.has(t) ? '<span class="note">♪</span>' : '';
   volDraws = []; trackEls = [];
@@ -891,10 +1011,10 @@ const padStyle = (cell, state, now, even, color) => {
   if (cell.key === key) return;
   cell.key = key;
   const s = cell.el.style;
-  s.backgroundColor = state ? now ? '#fff' : color : now ? '#59627e' : even ? '#262a39' : '#1d202c';
+  s.backgroundColor = state && state < 3 ? now ? '#fff' : color : now ? '#59627e' : even ? '#262a39' : '#1d202c';
   s.borderColor = state ? now || state === 2 ? '#fff' : color : now ? '#8b96b8' : even ? '#333950' : '#282d3e';
-  s.opacity = state === 1 && !now ? .82 : 1;
-  cell.el.classList.toggle('acc', state === 2);
+  s.opacity = state % 2 && !now ? .82 : 1; s.color = state === 3 ? now ? '#fff' : color : '';
+  cell.el.classList.toggle('acc', state === 2); cell.el.classList.toggle('gho', state === 3);
   cell.el.setAttribute('aria-pressed', state > 0);
 };
 
@@ -946,10 +1066,10 @@ const paintTiles = () => {
   if (L !== 'phone') return;
   const tracks = S.metronome ? CLICKS : DRUMS, pattern = S.metronome ? S.clicks : S.pattern, n = pages().cols, h = 22 / tracks.length;
   $('tiles').innerHTML = pages().list.map((p, i) => `<button class="tile ${i && p.at % perBar() === 0 ? 'gap' : ''}" data-act="page" data-v="${p.at}" aria-label="Bar ${Math.floor(p.at / perBar()) + 1}, from beat ${p.at % perBar() / S.sub + 1}"><svg viewBox="0 0 40 22" preserveAspectRatio="none" aria-hidden="true">${
-    tracks.map((k, t) => pattern[t].slice(p.at, p.at + p.len).map((v, i) => v ? `<rect x="${(i + .1) * 40 / n}" y="${t * h + .15}" width="${32 / n}" height="${h - .3}" fill="${k.color}"/>` : '').join('')).join('')}</svg></button>`).join('');
+    tracks.map((k, t) => pattern[t].slice(p.at, p.at + p.len).map((v, i) => v ? `<rect x="${(i + .1) * 40 / n}" y="${t * h + .15}" width="${32 / n}" height="${h - .3}" fill="${k.color}"${v === 3 ? ' opacity=".5"' : ''}/>` : '').join('')).join('')}</svg></button>`).join('');
 };
 const paint = () => {
-  const custom = S.kit !== DEFAULT_KIT, want = [L, S.metronome, S.byTrack, pages().cols, custom ? S.kit + [...kitSamples(S.kit).keys()] : ''].join('|');
+  const custom = isCustom(S.kit), want = [L, S.metronome, S.byTrack, pages().cols, custom ? S.kit + [...kitSamples(S.kit).keys()] : ''].join('|');
   if (want !== shape) { shape = want; buildGrid(); }
   document.body.className = [L, L === 'desk' ? '' : 'small', S.metronome ? 'metro' : ''].join(' ');
   for (const [el, i] of [...trackEls.map((e, i) => [e, i]), ...[...$('mixRows').children].map((e, i) => [e, i])]) {
@@ -1114,7 +1234,7 @@ $('grid').addEventListener('click', e => {
   const b = e.target.closest('.pad'); if (!b || swallow) return;
   const t = +b.dataset.t, i = page().at + +b.dataset.c; remember(); src = null;
   if (S.metronome) { S.ownClicks = true; S.clicks[t][i] = S.clicks[t][i] ? 0 : 1; paint(); }
-  else { S.pattern[t][i] = (S.pattern[t][i] + 1) % 3; changed(); }
+  else { S.pattern[t][i] = (S.pattern[t][i] + 1) % 4; changed(); }
 });
 
 const editBpm = on => { $('bpmText').hidden = on; $('bpmInput').hidden = !on; };
@@ -1157,14 +1277,14 @@ window.addEventListener('keydown', e => {
 
 /* ---------- Kit menu ---------- */
 let hi = 0, menuFrom = $('kit');
-const kitIds = [DEFAULT_KIT, ...S.kitNames.map((_, i) => 'custom' + i)];
-const highlight = i => { hi = clamp(i, 0, KIT_COUNT); [...$('menu').children].forEach((el, n) => el.classList.toggle('hi', n === hi)); $('menu').children[hi].scrollIntoView({block:'nearest'}); };
+const kitIds = [...Object.keys(KITS), ...S.kitNames.map((_, i) => 'custom' + i)];
+const highlight = i => { hi = clamp(i, 0, kitIds.length - 1); [...$('menu').children].forEach((el, n) => el.classList.toggle('hi', n === hi)); $('menu').children[hi].scrollIntoView({block:'nearest'}); };
 const openMenu = from => {
   const m = $('menu'), r = from.getBoundingClientRect(), h = window.innerHeight, w = document.documentElement.clientWidth;
   menuFrom = from; hideTip(); (from.closest('dialog') ?? document.body).append($('menuBack'), m);
   m.replaceChildren(...kitIds.map((id, i) => {
     const el = document.createElement('div'); el.setAttribute('role', 'option'); el.setAttribute('aria-selected', id === S.kit);
-    el.textContent = i ? S.kitNames[i - 1] : 'Default kit'; if (id === S.kit) el.insertAdjacentHTML('beforeend', icon('check'));
+    el.textContent = kitName(id); if (id === 'custom0') el.className = 'sep'; if (id === S.kit) el.insertAdjacentHTML('beforeend', icon('check'));
     el.addEventListener('pointermove', () => hi !== i && highlight(i)); el.addEventListener('click', () => pick(i));
     return el;
   }));
@@ -1174,11 +1294,11 @@ const openMenu = from => {
   $('kit').setAttribute('aria-expanded', true); m.focus({preventScroll:true}); highlight(kitIds.indexOf(S.kit));
 };
 const closeMenu = () => { $('menu').hidden = $('menuBack').hidden = true; $('kit').setAttribute('aria-expanded', false); menuFrom.focus({preventScroll:true}); };
-const pick = i => { S.kit = kitIds[i]; closeMenu(); changed(); };
+const pick = i => { S.kit = kitIds[i]; prepare(S.kit); closeMenu(); changed(); };
 $('menuBack').addEventListener('click', closeMenu);
 $('kit').addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', 'Enter', ' '].includes(e.key)) { e.preventDefault(); openMenu($('kit')); } });
 $('menu').addEventListener('keydown', e => {
-  const move = {ArrowDown:hi + 1, ArrowUp:hi - 1, Home:0, End:KIT_COUNT}[e.key];
+  const move = {ArrowDown:hi + 1, ArrowUp:hi - 1, Home:0, End:kitIds.length - 1}[e.key];
   if (move !== undefined) highlight(move); else if (e.key === 'Enter' || e.key === ' ') pick(hi); else if (e.key === 'Escape' || e.key === 'Tab') closeMenu(); else return;
   e.preventDefault(); e.stopPropagation();
 });
@@ -1210,7 +1330,7 @@ const saveFile = async (name, blob) => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };
-const cleanPattern = p => DRUMS.map((_, t) => fit((p?.[t] ?? []).map(v => typeof v === 'boolean' ? +v : clamp(Math.round(+v) || 0, 0, 2)), total()));
+const cleanPattern = p => DRUMS.map((_, t) => fit((p?.[t] ?? []).map(v => typeof v === 'boolean' ? +v : clamp(Math.round(+v) || 0, 0, 3)), total()));
 const restore = r => {                  // takes a saved rhythm, a .drum file or the autosave
   if (r.bpm) S.bpm = clamp(Math.round(r.bpm) || 120, 10, 320);
   const old = G();
@@ -1232,8 +1352,8 @@ const toWav = b => {
   return new Blob([v.buffer], {type:'audio/wav'});
 };
 const renderWav = async () => {
-  const len = stepTime(), n = total(), ctx = new OfflineAudioContext(2, Math.ceil(44100 * (len * n + 3)), 44100), choke = {gain:null};
-  for (let i = 0; i < n; i++) playDrums(ctx, choke, i, .1 + i * len + swingDelay(i));
+  const len = stepTime(), n = total(), ctx = new OfflineAudioContext(2, Math.ceil(44100 * (len * n + 3)), 44100), choke = {node:null, level:0};
+  for (let i = 0; i < n; i++) playDrums(ctx, choke, i, .1 + i * len + swingDelay(i), S.kit);
   return toWav(await ctx.startRendering());
 };
 const exportWav = async share => {
@@ -1253,13 +1373,13 @@ let toastTimer = 0;
 const toast = text => { const t = $('toast'); ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).append(t); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2200); };
 const packRow = row => row.some(Boolean) ? btoa(String.fromCharCode(...Array.from({length:Math.ceil(row.length / 4)}, (_, i) => [0, 1, 2, 3].reduce((b, k) => b | (row[i * 4 + k] ?? 0) << k * 2, 0)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '';
 const unpackRow = text => [...atob(text.replace(/-/g, '+').replace(/_/g, '/'))].flatMap(c => [0, 1, 2, 3].map(k => c.charCodeAt(0) >> k * 2 & 3));
-const beatLink = () => location.origin + location.pathname.replace(/index\.html$/, '') + '#beat=' + [S.time.replace('/', '-'), S.sub, S.bars, S.bpm, Math.round(S.swing * 100), swingUnit() || S.swingOn, ...S.pattern.map(packRow)].join('.').replace(/\.+$/, '');
+const beatLink = () => location.origin + location.pathname.replace(/index\.html$/, '') + '#beat=' + [S.time.replace('/', '-'), S.sub, S.bars, S.bpm, Math.round(S.swing * 100), swingUnit() || S.swingOn, ...S.pattern.map(packRow)].join('.').replace(/\.+$/, '') + (KITS[S.kit] && S.kit !== DEFAULT_KIT ? '&kit=' + S.kit : '');
 const readLink = hash => {
-  const m = /^#beat=([\w.-]{1,2000})$/.exec(hash); if (!m) return null;
+  const m = /^#beat=([\w.-]{1,2000})(?:&kit=(\w+))?$/.exec(hash); if (!m) return null;
   const [time, sub, bars, bpm, swing, on, ...rows] = m[1].split('.');
   const r = {time:time.replace('-', '/'), subdivisions:+sub, bars:+bars, bpm:+bpm, swing:+swing / 100, swingOn:+on, pattern:DRUMS.map((_, t) => rows[t] ? unpackRow(rows[t]) : [])};
   if (!goodTime(r.time) || ![r.subdivisions, r.bars, r.bpm, r.swing].every(Number.isFinite) || rows.length > DRUMS.length) throw new Error('not a beat');
-  return r;
+  r.kit = Object.hasOwn(KITS, m[2] ?? '') ? m[2] : DEFAULT_KIT; return r;
 };
 const copyLink = async () => {
   const link = beatLink();
@@ -1272,7 +1392,7 @@ const shareLink = async () => {
   try { await navigator.share({title:'DrumBeat', url:beatLink()}); } catch (e) { if (e.name !== 'AbortError') copyLink(); }
 };
 const openLink = () => {
-  try { const r = readLink(location.hash); if (!r) return; stop(); restore(r); closeAll(); paint(); toast('Shared beat loaded'); }
+  try { const r = readLink(location.hash); if (!r) return; stop(); restore(r); S.kit = r.kit; prepare(S.kit); closeAll(); paint(); toast('Shared beat loaded'); }
   catch { toast("That beat link didn't work"); }
 };
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#beat=')) { remember(); openLink(); } });
@@ -1381,7 +1501,7 @@ $('bpmInput').addEventListener('blur', () => setTimeout(arrange, 350));
 const saved = read('dm_settings', null);
 /* Every visit starts from the basic beat and default settings. Only kit names and kit sounds carry over. */
 if (Array.isArray(saved?.kitNames)) S.kitNames = S.kitNames.map((n, i) => String(saved.kitNames[i] ?? '').trim() || n);
-arrange(); openLink();
+arrange(); prepare(S.kit); openLink();
 (async () => {
   try {
     const keys = await store('readonly', o => o.getAllKeys());
