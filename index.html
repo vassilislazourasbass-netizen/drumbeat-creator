@@ -283,6 +283,19 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
 .line>span:first-child{width:96px;flex:none}.line .slider{flex:1}.line .seg{flex:1}.line .step2{margin-left:auto}
 .act{width:100%;height:48px;display:flex;align-items:center;gap:12px;text-align:left}
 .act>.icon:first-child{color:var(--yel)}.act span{flex:1}.act em{font-style:normal;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.act .icon:last-child{width:16px;height:16px;color:var(--mut)}
+/* Settings in columns when the phone is sideways: three if they fit, otherwise two */
+#setDlg .body{container:sheet/inline-size}
+.land #setDlg .sh{padding:4px 16px 0}.land #setDlg .sh h2{font-size:22px;line-height:28px}
+.land #setDlg .body{padding-top:0;padding-bottom:calc(8px + var(--sb))}
+.land .sets{display:grid;gap:0 12px;align-items:start;grid-template:"t s" auto "r v" auto "c v" 1fr / 1fr 1fr}
+.land .sets section,.land .sets section>*{min-width:0}
+.land .sets h3{margin:8px 0 4px}.land .sets .line{min-height:46px;gap:8px}.land .sets .act{height:42px}
+.land .sets .line>span:first-child{width:82px}.land .sets .val{width:38px}
+.land .sets .seg button,.land .sets .step2 button{height:38px}.land .sets .seg{min-width:0}.land .sets .seg button{flex:1 1 0;min-width:0;padding:0 2px}.land .sets .line:has(.type)>span:first-child{width:auto}.land .sets .extra{margin-top:8px}
+.land .sets .wide{margin-top:8px;height:42px}
+.land.metro .sets{grid-template:"t r" auto "s r" auto "c r" 1fr / 1fr 1fr}
+@container sheet (min-width:750px){.land .sets{grid-template:"t r v" auto "s r v" auto "s c v" 1fr / 1fr 1fr 1fr}.land .sets .type button small{font-size:11px}}
+@container sheet (min-width:790.1px){.land .sets .bigRow{display:none}.land.metro .sets .extra{display:none}}
 .wide{width:100%;margin-top:16px;height:48px;background:var(--surf);color:var(--pink)}
 .mix{display:flex;align-items:center;gap:8px;height:48px}
 .mix .who{width:88px;flex:none;display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap;min-width:0}
@@ -391,14 +404,16 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
 
 <dialog id="setDlg" aria-label="Beat settings">
   <div class="sh"><h2>Beat settings</h2><button class="done" data-act="close">Done</button></div>
-  <div class="body">
-    <div class="landOnly grp"><button class="act" data-act="bigFromSettings" data-icon="maximize2"><span>Big Beat view</span></button></div>
+  <div class="body"><div class="sets">
+    <section style="grid-area:t">
     <div class="landOnly"><h3>Mode</h3><div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums">Drums</button><button data-act="mode" data-v="metronome">Metronome</button></div></div>
     <h3>Time signature</h3>
     <div class="grp">
       <div class="line"><span>Beats</span><div class="step2"><button data-act="beatsDown" aria-label="Fewer beats" data-icon="minus"></button><b class="beatsOut"></b><button data-act="beatsUp" aria-label="More beats" data-icon="plus"></button></div></div>
-      <div class="line"><span>Beat type</span><div class="seg type typeChips" role="group" aria-label="Beat type"></div></div>
+      <div class="line"><span>Type</span><div class="seg type typeChips" role="group" aria-label="Beat type"></div></div>
     </div>
+    </section>
+    <section style="grid-area:r">
     <h3>Rhythm</h3>
     <div class="grp">
       <div class="line"><span>Tempo</span><span data-slider="bpm"></span><span class="val" data-out="bpm"></span></div>
@@ -407,15 +422,23 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
       <div class="line"><span>Subdivision</span><div class="step2"><button data-act="subDown" aria-label="Fewer subdivisions" data-icon="minus"></button><b data-out="sub">4</b><button data-act="subUp" aria-label="More subdivisions" data-icon="plus"></button></div></div>
       <div class="line"><span>Bars</span><div class="seg" role="group" aria-label="Bars"><button data-act="bars" data-v="1">1</button><button data-act="bars" data-v="2">2</button><button data-act="bars" data-v="3">3</button><button data-act="bars" data-v="4">4</button></div></div>
       <div class="line"><span>Steps run</span><div class="seg" role="group" aria-label="Steps run"><button data-act="dir" data-v="across">Across</button><button data-act="dir" data-v="down">Down</button></div></div>
-      <button class="act landOnly drumOnly" data-act="copy" data-icon="copy"><span>Copy current bar</span></button>
-      <button class="act landOnly drumOnly" data-act="paste" data-icon="clipboard"><span>Paste to current bar</span></button>
     </div>
+    </section>
+    <section style="grid-area:s">
     <div class="drumOnly">
       <h3>Sounds</h3>
       <div class="grp">
         <button class="act" data-act="kit" data-icon="wave" data-icon-after="chevron-right"><span>Drum kit</span><em data-out="kit"></em></button>
         <button class="act kitOnly" data-act="editKit" data-icon="pencil" data-icon-after="chevron-right"><span data-out="editKit">Edit kit</span></button>
       </div>
+    </div>
+      <div class="landOnly grp extra">
+        <button class="act drumOnly" data-act="copy" data-icon="copy"><span>Copy current bar</span></button>
+        <button class="act drumOnly" data-act="paste" data-icon="clipboard"><span>Paste to current bar</span></button>
+        <button class="act bigRow" data-act="bigFromSettings" data-icon="maximize2"><span>Big Beat view</span></button>
+      </div>
+    </section>
+    <section style="grid-area:v" class="drumOnly">
       <h3>Share</h3>
       <div class="grp">
         <button class="act" data-act="shareLink" id="sendLink" data-icon="share"><span>Send link</span></button>
@@ -429,9 +452,9 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
         <button class="act" data-act="loadFile" data-icon="folder"><span>Load rhythm file</span></button>
         <button class="act" data-act="wav" data-icon="file-audio"><span>Export as WAV</span></button>
       </div>
-    </div>
-    <button class="btn wide" data-act="clear" data-icon="trash">Clear pattern</button>
-  </div>
+    </section>
+    <button class="btn wide" style="grid-area:c" data-act="clear" data-icon="trash">Clear pattern</button>
+  </div></div>
 </dialog>
 
 <dialog id="mixDlg" aria-label="Mixer">
@@ -1011,7 +1034,7 @@ const SLIDERS = {
   master:{label:'Master volume', min:0, max:1, step:.05, get:() => S.master, set:v => { S.master = v; changed(); }}
 };
 all('[data-slider]', el => sliders.push(makeSlider(el, SLIDERS[el.dataset.slider])));
-const open = id => { hideTip(); $(id).showModal(); };
+const open = id => { hideTip(); $(id).showModal(); if (touched) document.activeElement.blur(); };   // no focus box after a tap
 const closeAll = () => [...document.querySelectorAll('dialog[open]')].reverse().forEach(d => d.close());
 const ACT = {
   drop:openDrop,
