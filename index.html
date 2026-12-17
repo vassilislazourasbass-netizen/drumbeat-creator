@@ -1615,13 +1615,14 @@ const exportWav = async share => {
 };
 
 /* ---------- Share a beat as a link ----------
+   In the iPhone app the page isn't on the web, so the app sets DRUMBEAT_SITE and links point to the website. 
    The whole beat is written into the link itself, so nothing is stored anywhere:
    #beat=7-8.2.1.120.0.16.<kick>.<snare>… with each drum's steps packed four to a byte. */
 let toastTimer = 0;
 const toast = text => { const t = $('toast'); ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).append(t); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2200); };
 const packRow = row => row.some(Boolean) ? btoa(String.fromCharCode(...Array.from({length:Math.ceil(row.length / 4)}, (_, i) => [0, 1, 2, 3].reduce((b, k) => b | (row[i * 4 + k] ?? 0) << k * 2, 0)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '';
 const unpackRow = text => [...atob(text.replace(/-/g, '+').replace(/_/g, '/'))].flatMap(c => [0, 1, 2, 3].map(k => c.charCodeAt(0) >> k * 2 & 3));
-const beatLink = () => location.origin + location.pathname.replace(/index\.html$/, '') + '#beat=' + [S.time.replace('/', '-'), S.sub, S.bars, S.bpm, Math.round(S.swing * 100), swingUnit() || S.swingOn, ...S.pattern.map(packRow)].join('.').replace(/\.+$/, '') + (KITS[S.kit] && S.kit !== DEFAULT_KIT ? '&kit=' + S.kit : '');
+const beatLink = () => (window.DRUMBEAT_SITE ?? location.origin + location.pathname.replace(/index\.html$/, '')) + '#beat=' + [S.time.replace('/', '-'), S.sub, S.bars, S.bpm, Math.round(S.swing * 100), swingUnit() || S.swingOn, ...S.pattern.map(packRow)].join('.').replace(/\.+$/, '') + (KITS[S.kit] && S.kit !== DEFAULT_KIT ? '&kit=' + S.kit : '');
 const readLink = hash => {
   const m = /^#beat=([\w.-]{1,2000})(?:&kit=(\w+))?$/.exec(hash); if (!m) return null;
   const [time, sub, bars, bpm, swing, on, ...rows] = m[1].split('.');
