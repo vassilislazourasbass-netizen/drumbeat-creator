@@ -97,7 +97,7 @@ h1 span{font-weight:400;color:var(--mut)}
 /* Grid */
 main{flex:1;min-height:0;display:flex;flex-direction:column}
 .nums{display:flex;font-size:13px;line-height:16px;font-weight:600;flex:none}
-.nums .lb{color:var(--mut)}
+.nums .lb,.nums .soft{color:var(--mut)}
 .nums div{flex:1 1 0;min-width:0}
 .rows{flex:1;min-height:0;display:flex;flex-direction:column}
 .track{flex:1 1 0;min-height:0;display:flex;transition:opacity .15s}
@@ -133,7 +133,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .desk #bigBtn{background:var(--up)}
 .desk #setBtn,.desk #mixBtn{display:none}
 .desk #tempoSlider{width:80px}.desk #kit{width:136px}
-.desk .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 24px;background:var(--surf);border-bottom-width:1px}
+.desk .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 24px;background:var(--surf);border-bottom-width:1px}
 .desk .tools>div{display:flex;align-items:center;gap:8px}
 .desk .tools label,.desk .tools .l{font-size:13px;color:var(--mut)}
 .desk .tools .seg button{padding:0;width:32px}
@@ -202,8 +202,14 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #drop{position:fixed;z-index:45;width:260px;padding:12px 16px 14px;background:var(--up);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.55);animation:fade .12s}
 .dropTop{display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px}
 #drop .slider{--t:28px;touch-action:none}#drop .slider i{background-color:#4a5270}
-#dropTicks{display:flex;justify-content:space-between;padding:6px 4px 0;font-size:13px;line-height:16px;color:var(--mut)}
-#dropTicks span{width:20px;text-align:center}
+.ticks{display:flex;justify-content:space-between;padding:6px 4px 0;font-size:13px;line-height:16px;color:var(--mut)}
+.ticks span{width:20px;text-align:center}
+#dropBody p{margin:12px 0 4px;font-weight:600}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chips.four{grid-template-columns:repeat(4,1fr)}
+.chips button{height:44px;border-radius:8px;background:var(--surf);font-weight:600}
+#drop .chips button{height:40px;background:#3a4056}.ticks+.chips{margin-top:12px}
+.chips button[aria-pressed=true],#drop .chips button[aria-pressed=true]{background:var(--blue);color:#fff}
+.timeBtn{padding:0 8px 0 12px;gap:4px;min-width:72px}.timeBtn .icon{width:16px;height:16px}.timeBtn[aria-expanded=true]{background:var(--blue)}
 
 /* iPhone, sideways */
 .land .top{display:flex;align-items:center;gap:8px;padding:6px 16px;flex:none}
@@ -218,10 +224,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .land .pads{display:flex;flex:1}
 .land .beat{margin-left:5px}
 .land .down .step,.land .down .rows{gap:2px}
-@media (max-width:920px){.land .bpm small{display:none}.land .top,.land .acts,.land .trans{gap:6px}.land .qb{width:47px}.land .play{width:52px}.land .tempo>button{width:38px}.land #tap{padding:0 9px}}
-@media (min-width:740px) and (max-width:830px){.land .quick [data-v=sub]{display:none}}
+@media (max-width:940px){.land .bpm small{display:none}.land .top,.land .acts,.land .trans{gap:6px}.land .qb{width:47px}.land .play{width:52px}.land .tempo>button{width:38px}.land #tap{padding:0 9px}}
+@media (max-width:920px){.land .quick [data-v=sub]{display:none}}
+@media (min-width:941px) and (max-width:1000px){.land .top,.land .acts,.land .trans{gap:6px}.land .qb{width:48px}.land .tempo>button{width:40px}.land #tap{padding:0 8px}}
+@media (min-width:740px) and (max-width:830px){.land .quick [data-v=swing]{display:none}}
 @media (max-width:739px){.land #bigBtn{display:none}.land #tap{display:none}}
-@media (max-width:640px){.land .quick [data-v=sub]{display:none}.land .bpm{padding:0 3px}.land .tempo>button{width:35px}}
+@media (max-width:640px){.land .quick [data-v=swing]{display:none}.land .bpm{padding:0 3px}.land .tempo>button{width:35px}}
 
 /* Kit menu and tips */
 #menuBack{position:fixed;inset:0;z-index:49}
@@ -310,6 +318,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
       <button class="btn sq" id="mixBtn" data-act="mixer" aria-label="Mixer" data-icon="mixer"></button>
     </div>
     <div class="quick" role="group" aria-label="Quick controls">
+      <button class="qb" data-act="drop" data-v="time" aria-haspopup="dialog" aria-expanded="false"><small>Time</small><b data-out="time"></b></button>
       <button class="qb" data-act="drop" data-v="swing" aria-haspopup="dialog" aria-expanded="false"><small>Swing</small><b data-out="swing"></b></button>
       <button class="qb" data-act="drop" data-v="sub" aria-haspopup="dialog" aria-expanded="false"><small>Subdiv</small><b data-out="sub"></b></button>
     </div>
@@ -327,9 +336,10 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
       <button class="btn sq drumOnly" id="paste" data-act="paste" data-tip="Paste to current bar" aria-label="Paste to current bar" data-icon="clipboard"></button>
       <button class="btn sq" id="clear" data-act="clear" data-tip="Clear pattern" aria-label="Clear pattern" data-icon="rotate-ccw"></button>
     </div>
+    <div><span class="l">Time</span><button class="btn timeBtn" data-act="drop" data-v="time" aria-haspopup="dialog" aria-expanded="false" aria-label="Time signature" data-icon-after="chevron-down"><span data-out="time"></span></button></div>
     <div><span class="l">Bars</span><div class="seg" role="group" aria-label="Bars"><button data-act="bars" data-v="1">1</button><button data-act="bars" data-v="2">2</button><button data-act="bars" data-v="3">3</button><button data-act="bars" data-v="4">4</button></div></div>
-    <div><span class="l">Subdivision</span><div class="step2"><button data-act="subDown" aria-label="Fewer subdivisions" data-icon="minus"></button><b data-out="sub">4</b><button data-act="subUp" id="subUp" aria-label="More subdivisions" data-icon="plus"></button></div></div>
-    <div><span class="l">Swing</span><span data-slider="swing"></span><span class="val" data-out="swing"></span></div>
+    <div><span class="l" data-tip="Subdivision: steps per beat">Sub</span><div class="step2"><button data-act="subDown" aria-label="Fewer subdivisions" data-icon="minus"></button><b data-out="sub">4</b><button data-act="subUp" id="subUp" aria-label="More subdivisions" data-icon="plus"></button></div></div>
+    <div><span class="l">Swing</span><button class="btn timeBtn" id="swingBtn" data-act="drop" data-v="swing" aria-haspopup="dialog" aria-expanded="false" aria-label="Swing" data-icon-after="chevron-down"><span data-out="swing"></span></button></div>
     <div><span class="l">Volume</span><span data-slider="master"></span><span class="val" data-out="master"></span></div>
     <div class="files">
       <button class="btn sq" id="layout" data-act="turn" aria-label="Turn the grid" data-icon="monitor"></button>
@@ -345,7 +355,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
     <button class="btn sq drumOnly" data-act="paste" aria-label="Paste to current bar" data-icon="clipboard"></button>
   </div>
 
-  <main><div id="count"><b>1</b><div><i></i><i></i><i></i><i></i></div></div><div id="grid" style="display:contents"></div></main>
+  <main><div id="count"><b>1</b><div></div></div><div id="grid" style="display:contents"></div></main>
   <div class="tabs" id="barTabs" hidden></div>
 </div>
 
@@ -353,11 +363,11 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
   <button class="btn sq" data-act="bigClose" id="bigClose" aria-label="Close" data-icon="x"></button>
   <p id="bigBar" hidden></p>
   <div id="bigNum">-</div>
-  <div id="dots"><div></div><div></div><div></div><div></div></div>
+  <div id="dots"></div>
   <p>Press Esc to close</p>
 </div>
 
-<div id="drop" role="dialog" hidden><div class="dropTop"><span id="dropName"></span><b id="dropVal"></b></div><span id="dropSlider"></span><div id="dropTicks" aria-hidden="true"></div></div>
+<div id="drop" role="dialog" hidden><div class="dropTop"><span id="dropName"></span><b id="dropVal"></b></div><div id="dropBody"></div></div>
 <div id="pad" role="dialog" aria-label="Type a tempo" hidden><div class="dropTop"><span>Tempo</span><b id="padVal"></b></div><div class="keys" id="keys"></div></div>
 <div id="menuBack" hidden></div>
 <div id="menu" role="listbox" tabindex="-1" aria-label="Drum kit" hidden></div>
@@ -367,10 +377,13 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
   <div class="sh"><h2>Beat settings</h2><button class="done" data-act="close">Done</button></div>
   <div class="body">
     <div class="landOnly"><h3>Mode</h3><div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums">Drums</button><button data-act="mode" data-v="metronome">Metronome</button></div></div>
+    <h3>Time signature</h3>
+    <div class="chips four timeChips" role="group" aria-label="Time signature"></div>
     <h3>Rhythm</h3>
     <div class="grp">
       <div class="line"><span>Tempo</span><span data-slider="bpm"></span><span class="val" data-out="bpm"></span></div>
       <div class="line"><span>Swing</span><span data-slider="swing"></span><span class="val" data-out="swing"></span></div>
+      <div class="line"><span>Swing on</span><div class="seg swingChips" role="group" aria-label="Swing which notes"></div></div>
       <div class="line"><span>Subdivision</span><div class="step2"><button data-act="subDown" aria-label="Fewer subdivisions" data-icon="minus"></button><b data-out="sub">4</b><button data-act="subUp" aria-label="More subdivisions" data-icon="plus"></button></div></div>
       <div class="line"><span>Bars</span><div class="seg" role="group" aria-label="Bars"><button data-act="bars" data-v="1">1</button><button data-act="bars" data-v="2">2</button><button data-act="bars" data-v="3">3</button><button data-act="bars" data-v="4">4</button></div></div>
       <div class="line"><span>Steps run</span><div class="seg" role="group" aria-label="Steps run"><button data-act="dir" data-v="across">Across</button><button data-act="dir" data-v="down">Down</button></div></div>
@@ -477,44 +490,102 @@ const CLICKS = [
   {name:'Click 2', short:'C2', color:'#33cca6', sound:'click2'},
   {name:'Click 3', short:'C3', color:'#9a5fd0', sound:'click3'}
 ];
-const BEATS = 4, ACCENT_GAIN = 1.6, ACCENT_SLOT = 100, DEFAULT_KIT = '808', KIT_COUNT = 10;
+const ACCENT_GAIN = 1.6, ACCENT_SLOT = 100, DEFAULT_KIT = '808', KIT_COUNT = 10;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const fit = (row, n) => Array.from({length:n}, (_, i) => row[i] ?? 0);
-const clickPattern = n => [
-  Array.from({length:n}, (_, i) => i === 0 ? 2 : 0),
-  Array.from({length:n}, (_, i) => i > 0 && i % Math.floor(n / 4) === 0 ? 1 : 0),
-  Array(n).fill(0), Array(n).fill(0)
-];
-
 /* ---------- The basic beat: loads every time the app opens, always in My Rhythms, can't be changed or deleted ---------- */
 const BASIC = Object.freeze({
-  name:'Basic beat', bpm:120, subdivisions:4, bars:1, swing:0,
+  name:'Basic beat', bpm:120, time:'4/4', subdivisions:4, bars:1, swing:0, swingOn:8,
   pattern:DRUMS.map((_, t) => Array.from({length:16}, (_, i) => +(t === 0 ? i % 8 === 0 : t === 1 ? i % 8 === 4 : t === 2 && i % 2 === 0)))   // kick 1 and 3, snare 2 and 4, hi-hat on 8ths
 });
 
+/* ---------- Time signatures ----------
+   Each bar is a list of pulses measured in 8th notes: 4/4 is four pulses of 2, 6/8 is two of 3, 7/8 is 2+2+3.
+   BPM always counts quarter notes. Subdivision is steps per beat (a quarter in x/4, an 8th in x/8). */
+const TIMES = {'2/4':[2, 2], '3/4':[2, 2, 2], '4/4':[2, 2, 2, 2], '5/4':[2, 2, 2, 2, 2], '6/8':[3, 3], '7/8':[2, 2, 3], '9/8':[3, 3, 3], '12/8':[3, 3, 3, 3]};
+const eighths = time => time.endsWith('/8'), maxSub = time => eighths(time) ? 4 : 8;
+const layouts = {};
+const layoutOf = (time, sub) => layouts[time + sub] ??= (() => {
+  const pulses = TIMES[time], per8 = eighths(time) ? sub : sub / 2, sizes = pulses.map(p => p * per8), starts = [], group = [];
+  sizes.forEach((n, p) => { starts.push(group.length); for (let i = 0; i < n; i++) group.push(p); });
+  return {time, sub, pulses, per8, sizes, starts, group, steps:group.length, beats:group.length / sub, len8:pulses.reduce((a, b) => a + b)};
+})();
+/* Which pulse of the old bar each pulse of the new bar takes: the bar keeps its downbeat, its backbeats and its last beat */
+const pulseOrder = (n, m) => {
+  const a = 0, b = Math.min(1, n - 1), z = n - 1, c = n >= 4 ? n - 2 : 0;
+  return n === m ? [...Array(n).keys()] : {2:[a, z], 3:[a, b, z], 4:[a, b, c, z], 5:[a, b, z, c, z]}[m];
+};
+/* Re-fits one bar of one drum from grid A to grid B */
+const adaptBar = (row, A, B) => {
+  const out = Array(B.steps).fill(0), hits = row.flatMap((v, i) => v ? [i] : []);
+  if (!hits.length) return out;
+  const put = (i, v) => { if (i < B.steps) out[i] = Math.max(out[i], v); };
+  if (A.time !== B.time && hits.length > 1) {          // a steady 8th or 16th line stays steady all the way through the new bar
+    const gap = hits[1] - hits[0], every = gap / A.per8;
+    if ([1, .5, .25].includes(every) && hits.every((h, k) => h === hits[0] + k * gap) && hits.at(-1) + gap === A.steps + hits[0]) {
+      for (let k = 0, t = hits[0] / A.per8; t < B.len8; t = hits[0] / A.per8 + ++k * every) {
+        const i = Math.floor(t * B.per8 + .5 + 1e-9); if (Math.abs(i / B.per8 - t) < .5) put(i, row[hits[k % hits.length]]);
+      }
+      return out;
+    }
+  }
+  pulseOrder(A.pulses.length, B.pulses.length).forEach((from, to) => {
+    for (const h of hits) {
+      if (A.group[h] !== from) continue;
+      let f = (h - A.starts[from]) / A.sizes[from]; const size = B.sizes[to];
+      if (A.pulses[from] === 2 && B.pulses[to] === 3 && f === .5) f = 2 / 3;             // "and" becomes the last 8th of a group of three
+      else if (A.pulses[from] === 3 && B.pulses[to] === 2 && f && h % A.per8 === 0) f = .5;
+      const i = Math.min(size - 1, Math.floor(f * size + .5 + 1e-9));
+      if (Math.abs(i / size - f) < (size === 1 ? .01 : .26)) put(B.starts[to] + i, row[h]);   // no room for it at this subdivision: leave it out
+    }
+  });
+  return out;
+};
+const adapt = (rows, A, B, bars, repeat) => rows.map(row => Array.from({length:bars}, (_, b) => {
+  const had = row.length / A.steps, bar = row.slice((b < had ? b : repeat ? 0 : had) * A.steps).slice(0, A.steps);
+  return !bar.length ? Array(B.steps).fill(0) : A === B ? bar : adaptBar(bar, A, B);
+}).flat());
+/* Metronome: accent on 1, a click on every beat; in x/8 the 8ths inside a group get the softer click */
+const clickBars = (G, bars) => adapt([0, 1, 2, 3].map(t => Array.from({length:G.steps}, (_, i) => {
+  const pulse = G.starts.includes(i);
+  return t === 0 ? i ? 0 : 2 : t === 1 ? +(i > 0 && pulse) : t === 2 ? +(!pulse && i % G.sub === 0) : 0;
+})), G, G, bars, true);
+
 /* ---------- State ---------- */
 const S = {
-  bpm:120, sub:4, bars:1, swing:0, master:.8, kit:DEFAULT_KIT,
+  bpm:120, time:'4/4', sub:4, bars:1, swing:0, swingOn:8, master:.8, kit:DEFAULT_KIT,
   kitNames:Array.from({length:KIT_COUNT}, (_, i) => `Custom ${i + 1}`),
   vols:DRUMS.map(() => 1), muted:new Set(), soloed:new Set(),
   pattern:BASIC.pattern.map(r => [...r]),
-  clicks:clickPattern(16),
+  clicks:null, ownClicks:false,
   metronome:false, byTrack:true, at:0, clip:null, playing:false, step:-1   // at = the step whose page is on screen
 };
 let L = 'desk';                         // desk, phone (upright) or land (phone sideways)
-const perBar = () => BEATS * S.sub, total = () => perBar() * S.bars;
-const pageLen = () => L === 'phone' && S.byTrack ? S.sub * (S.sub <= 2 ? 4 : S.sub <= 4 ? 2 : 1) : perBar();
+const G = () => layoutOf(S.time, S.sub), perBar = () => G().steps, total = () => perBar() * S.bars;
+S.clicks = clickBars(G(), 1);
+/* What is on screen at once: a whole bar, or on an upright phone as many pulses as fit in about 8 pads */
+let pageCache = {};
+const pages = () => {
+  const split = L === 'phone' && S.byTrack, key = [S.time, S.sub, S.bars, split].join();
+  if (pageCache.key === key) return pageCache;
+  const g = G(), list = [];
+  for (let b = 0; b < S.bars; b++) g.sizes.forEach((n, p) => {
+    const last = list.at(-1);
+    if (p && (!split || last.len + n <= 8)) last.len += n; else list.push({at:b * g.steps + g.starts[p], len:n});
+  });
+  return pageCache = {key, list, cols:Math.max(...list.map(p => p.len))};
+};
 const viewStep = () => S.playing ? Math.max(0, S.step) : S.at;
 const viewBar = () => Math.floor(viewStep() / perBar());
-const firstStep = () => Math.floor(viewStep() / pageLen()) * pageLen();
-/* Metronome clicks stay on their beats when bars or subdivision change; added bars repeat bar 1 */
-const fitClicks = () => {
-  const was = S.clickSub ?? 4, bars = S.clicks[0].length / (was * BEATS);
-  S.clicks = S.clicks.map(r => Array.from({length:total()}, (_, i) => {
-    const bar = Math.floor(i / perBar()), beat = Math.floor(i % perBar() / S.sub), sub = i % S.sub;
-    return sub < was ? r[((bar < bars ? bar : 0) * BEATS + beat) * was + sub] : 0;
-  }));
-  S.clickSub = S.sub;
+const page = () => pages().list.findLast(p => p.at <= viewStep());
+/* Swing pushes every second 8th, or every second 16th, later. Offered only where the grid has those notes. */
+const swings = () => { const per4 = G().per8 * 2; return {8:!eighths(S.time) && per4 % 2 === 0, 16:per4 % 4 === 0}; };
+const swingUnit = () => { const can = swings(); return can[S.swingOn] ? S.swingOn : can[8] ? 8 : can[16] ? 16 : 0; };
+const stepTime = () => 30 / S.bpm / G().per8;
+const swingDelay = step => {
+  const unit = swingUnit(); if (!unit || !S.swing) return 0;
+  const u = unit === 8 ? 1 : .5, x = step % perBar() / G().per8 % (2 * u), most = S.swing * u;
+  return (x < u ? x * most / u : most - (x - u) * most / u) * 30 / S.bpm;
 };
 const kitIndex = id => +id.replace('custom', '');
 const kitLabel = () => S.kit === DEFAULT_KIT ? 'Default kit' : S.kitNames[kitIndex(S.kit)];
@@ -631,10 +702,10 @@ const getAudio = () => {
   return audio;
 };
 const tick = () => {
-  const ctx = getAudio(), len = 60 / S.bpm / S.sub;
+  const ctx = getAudio(), len = stepTime();
   if (nextTime < ctx.currentTime - .25) nextTime = ctx.currentTime + .05;   // was paused in the background: carry on from here
   while (nextTime < ctx.currentTime + .12) {
-    const step = nextStep % total(), at = nextTime + (step % 2 ? S.swing * len : 0);
+    const step = nextStep % total(), at = nextTime + swingDelay(step);
     if (S.metronome) S.clicks.forEach((row, t) => { if (row[step]) SOUNDS[CLICKS[t].sound](ctx, S.master * (row[step] === 2 ? ACCENT_GAIN : 1), at); });
     else playDrums(ctx, liveChoke, step, at);
     const id = setTimeout(() => { marks.delete(id); S.step = step; paintStep(); }, Math.max(0, (at - ctx.currentTime) * 1000));
@@ -688,15 +759,15 @@ const trackSlider = (host, t) => {
 };
 const msButtons = (t, name) => `<button class="ms m" data-act="mute" data-v="${t}" aria-label="Mute ${name}">M</button><button class="ms s" data-act="solo" data-v="${t}" aria-label="Solo ${name}">S</button>`;
 const buildGrid = () => {
-  const tracks = S.metronome ? CLICKS : DRUMS, n = pageLen(), own = S.metronome || S.kit === DEFAULT_KIT ? new Map() : kitSamples(S.kit), g = $('grid');
-  const pad = (t, c, gap) => `<button class="pad ${gap ? 'beat' : ''}" data-t="${t}" data-c="${c}"></button>`;
-  const cols = [...Array(n).keys()], beat = c => c && c % S.sub === 0, note = t => own.has(t) ? '<span class="note">♪</span>' : '';
+  const tracks = S.metronome ? CLICKS : DRUMS, n = pages().cols, own = S.metronome || S.kit === DEFAULT_KIT ? new Map() : kitSamples(S.kit), g = $('grid');
+  const pad = (t, c) => `<button class="pad" data-t="${t}" data-c="${c}"></button>`;
+  const cols = [...Array(n).keys()], note = t => own.has(t) ? '<span class="note">♪</span>' : '';
   volDraws = []; trackEls = [];
   g.parentElement.className = S.byTrack ? '' : 'down';
   if (S.byTrack) {
     const full = L === 'desk' && !S.metronome, tag = L === 'desk' || S.metronome ? 'div' : 'button';
-    g.innerHTML = `<div class="nums"><div class="lb" id="barName"></div><div class="pads">${cols.map(c => `<div class="${beat(c) ? 'beat' : ''}">${c % S.sub ? '' : '<span></span>'}</div>`).join('')}</div></div><div class="rows">${tracks.map((k, t) =>
-      `<div class="track" style="--c:${k.color}"><${tag} class="lb" ${tag === 'button' ? `data-act="mixer" aria-label="${k.name}: open mixer"` : ''}><span class="mark"></span><span class="name">${k.name}</span>${note(t)}${full ? `<span class="vol" data-tip="Double-click to reset volume"></span>${msButtons(t, k.name)}` : ''}</${tag}><div class="pads">${cols.map(c => pad(t, c, beat(c))).join('')}</div></div>`).join('')}</div>`;
+    g.innerHTML = `<div class="nums"><div class="lb" id="barName"></div><div class="pads">${cols.map(c => `<div data-n="${c}"></div>`).join('')}</div></div><div class="rows">${tracks.map((k, t) =>
+      `<div class="track" style="--c:${k.color}"><${tag} class="lb" ${tag === 'button' ? `data-act="mixer" aria-label="${k.name}: open mixer"` : ''}><span class="mark"></span><span class="name">${k.name}</span>${note(t)}${full ? `<span class="vol" data-tip="Double-click to reset volume"></span>${msButtons(t, k.name)}` : ''}</${tag}><div class="pads">${cols.map(c => pad(t, c)).join('')}</div></div>`).join('')}</div>`;
     trackEls = [...g.querySelectorAll('.track')];
     if (full) volDraws = trackEls.map((el, t) => trackSlider(el.querySelector('.vol'), t));
   } else {
@@ -731,18 +802,24 @@ const setIcon = (el, name, extra) => { const k = name + (extra ?? ''); if (el.da
 let lastFirst = -1;
 /* Everything that moves with the playhead */
 const paintStep = () => {
-  const tracks = S.metronome ? CLICKS : DRUMS, pattern = S.metronome ? S.clicks : S.pattern, first = firstStep(), bar = viewBar(), offset = first % perBar();
-  cells.forEach((row, t) => row.forEach((cell, c) => padStyle(cell, pattern[t][first + c] ?? 0, first + c === S.step, (S.byTrack ? Math.floor((offset + c) / S.sub) : c) % 2 === 0, tracks[t].color)));
+  const tracks = S.metronome ? CLICKS : DRUMS, pattern = S.metronome ? S.clicks : S.pattern, g = G(), now = page(), first = now.at, bar = viewBar(), offset = first % g.steps;
+  cells.forEach((row, t) => row.forEach((cell, c) => padStyle(cell, pattern[t][first + c] ?? 0, first + c === S.step, (S.byTrack ? g.group[offset + c] : c) % 2 === 0, tracks[t].color)));
   if (first !== lastFirst) {
     lastFirst = first;
-    if (S.byTrack) { $('barName').textContent = 'Bar ' + (bar + 1); $('grid').querySelectorAll('.nums span').forEach((s, i) => s.textContent = offset / S.sub + i + 1); }
+    if (S.byTrack) {
+      $('barName').textContent = 'Bar ' + (bar + 1);
+      const mark = (el, c) => { el.classList.toggle('beat', c > 0 && g.starts.includes(offset + c)); el.style.visibility = c < now.len ? '' : 'hidden'; };
+      $('grid').querySelectorAll('[data-n]').forEach((el, c) => { const i = offset + c; mark(el, c); el.textContent = i % g.sub || c >= now.len ? '' : i / g.sub + 1; el.classList.toggle('soft', !g.starts.includes(i)); });
+      cells.forEach(row => row.forEach((cell, c) => mark(cell.el, c)));
+    }
     cells.forEach((row, t) => row.forEach((cell, c) => cell.el.setAttribute('aria-label', `${tracks[t].name}, bar ${bar + 1}, step ${offset + c + 1}`)));
     [...$('barTabs').children].forEach((b, i) => { b.classList.toggle('on', i === bar); b.setAttribute('aria-pressed', i === bar); });
-    const tile = $('tiles').children[first / pageLen()];
+    const tile = $('tiles').children[pages().list.indexOf(now)];
     [...$('tiles').children].forEach(b => b.classList.toggle('on', b === tile));
     if (tile) { const box = $('tiles'), l = tile.offsetLeft - box.offsetLeft; if (l < box.scrollLeft || l + tile.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = l - 8; }
   }
-  const beat = S.step < 0 ? -1 : Math.floor(S.step % perBar() / S.sub);
+  const beat = S.step < 0 ? -1 : Math.floor(S.step % g.steps / g.sub);
+  for (const box of [$('dots'), $('count').lastElementChild]) if (box.childElementCount !== g.beats) box.innerHTML = (box.id ? '<div></div>' : '<i></i>').repeat(g.beats);
   if (S.metronome && L === 'phone') {
     const b = $('count').firstElementChild; b.textContent = beat < 0 ? '–' : beat + 1; b.className = beat < 0 ? 'off' : beat ? '' : 'one';
     $('count').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === beat));
@@ -755,12 +832,12 @@ const paintStep = () => {
 };
 const paintTiles = () => {
   if (L !== 'phone') return;
-  const tracks = S.metronome ? CLICKS : DRUMS, pattern = S.metronome ? S.clicks : S.pattern, n = pageLen(), h = 22 / tracks.length;
-  $('tiles').innerHTML = Array.from({length:total() / n}, (_, p) => `<button class="tile ${p && p * n % perBar() === 0 ? 'gap' : ''}" data-act="page" data-v="${p * n}" aria-label="Bar ${Math.floor(p * n / perBar()) + 1}, from beat ${p * n % perBar() / S.sub + 1}"><svg viewBox="0 0 40 22" preserveAspectRatio="none" aria-hidden="true">${
-    tracks.map((k, t) => pattern[t].slice(p * n, p * n + n).map((v, i) => v ? `<rect x="${(i + .1) * 40 / n}" y="${t * h + .15}" width="${32 / n}" height="${h - .3}" fill="${k.color}"/>` : '').join('')).join('')}</svg></button>`).join('');
+  const tracks = S.metronome ? CLICKS : DRUMS, pattern = S.metronome ? S.clicks : S.pattern, n = pages().cols, h = 22 / tracks.length;
+  $('tiles').innerHTML = pages().list.map((p, i) => `<button class="tile ${i && p.at % perBar() === 0 ? 'gap' : ''}" data-act="page" data-v="${p.at}" aria-label="Bar ${Math.floor(p.at / perBar()) + 1}, from beat ${p.at % perBar() / S.sub + 1}"><svg viewBox="0 0 40 22" preserveAspectRatio="none" aria-hidden="true">${
+    tracks.map((k, t) => pattern[t].slice(p.at, p.at + p.len).map((v, i) => v ? `<rect x="${(i + .1) * 40 / n}" y="${t * h + .15}" width="${32 / n}" height="${h - .3}" fill="${k.color}"/>` : '').join('')).join('')}</svg></button>`).join('');
 };
 const paint = () => {
-  const custom = S.kit !== DEFAULT_KIT, want = [L, S.metronome, S.byTrack, S.sub, custom ? S.kit + [...kitSamples(S.kit).keys()] : ''].join('|');
+  const custom = S.kit !== DEFAULT_KIT, want = [L, S.metronome, S.byTrack, pages().cols, custom ? S.kit + [...kitSamples(S.kit).keys()] : ''].join('|');
   if (want !== shape) { shape = want; buildGrid(); }
   document.body.className = [L, L === 'desk' ? '' : 'small', S.metronome ? 'metro' : ''].join(' ');
   for (const [el, i] of [...trackEls.map((e, i) => [e, i]), ...[...$('mixRows').children].map((e, i) => [e, i])]) {
@@ -773,6 +850,9 @@ const paint = () => {
   all('.drumOnly,.kitOnly,.landOnly', el => { const c = el.classList; el.hidden = c.contains('drumOnly') && S.metronome || c.contains('kitOnly') && (S.metronome || !custom) || c.contains('landOnly') && L !== 'land'; });
   out('kit', kitLabel()); out('editKit', 'Edit ' + kitLabel()); $('editKit').dataset.tip = 'Edit ' + kitLabel();
   out('bpm', S.bpm); $('bpmText').textContent = S.bpm; out('sub', S.sub); out('swing', Math.round(S.swing * 200) + '%'); out('master', Math.round(S.master * 100) + '%');
+  const unit = swingUnit(), can = swings();
+  out('time', S.time); press('time', S.time); press('swingOn', unit); all('[data-act="swingOn"]', b => b.disabled = !can[b.dataset.v]);
+  if (dropKind) $('dropVal').textContent = DROPS[dropKind].text();
   out('bars', S.bars); out('count', rhythms.length ? rhythms.length + ' saved' : '');
   press('mode', S.metronome ? 'metronome' : 'drums'); press('bars', S.bars); press('dir', S.byTrack ? 'across' : 'down');
   setIcon($('play'), S.playing ? 'square' : 'play'); $('play').setAttribute('aria-label', S.playing ? 'Stop' : 'Play');
@@ -786,32 +866,69 @@ const changed = () => { paint(); autosave(); };
 
 /* ---------- Controls ---------- */
 const setBpm = v => { S.bpm = clamp(Math.round(v), 10, 320); changed(); };
-const resize = () => { S.pattern = S.pattern.map(r => fit(r, total())); fitClicks(); if (S.at >= total()) S.at = total() - pageLen(); changed(); };
-const setSub = d => { const beat = S.at / S.sub; S.sub = clamp(S.sub + d, 1, 8); S.at = Math.floor(beat) * S.sub; resize(); };
+/* Changing time signature, subdivision or bars re-fits the beat. It is always worked out from the last beat you
+   edited or loaded (src), so trying other settings and coming back loses nothing. Any edit starts a new src. */
+let src = null;
+const regrid = next => {
+  const old = G(), v = viewStep(), bar = Math.floor(v / old.steps), pulse = old.group[v % old.steps];
+  src ??= {grid:old, pattern:S.pattern.map(r => [...r]), clicks:S.clicks.map(r => [...r])};
+  Object.assign(S, next);
+  const g = G();
+  S.pattern = adapt(src.pattern, src.grid, g, S.bars); S.clicks = S.ownClicks ? adapt(src.clicks, src.grid, g, S.bars, true) : clickBars(g, S.bars);
+  S.at = Math.min(bar, S.bars - 1) * g.steps + g.starts[Math.min(pulse, g.starts.length - 1)];
+  if (S.playing) {                      // keep playing from the same moment in the bar
+    const at8 = nextStep % old.steps / old.per8, b = Math.floor(nextStep / old.steps), i = Math.min(g.steps, Math.ceil(at8 * g.per8 - 1e-6));
+    nextTime += Math.max(0, i / g.per8 - at8) * 30 / S.bpm; nextStep = (b * g.steps + i) % total();
+    marks.forEach(clearTimeout); marks.clear(); S.step = (nextStep - 1 + total()) % total();
+  }
+  changed();
+};
+const setSub = v => { v = clamp(v, 1, maxSub(S.time)); if (v !== S.sub) regrid({sub:v}); };
+const setBars = v => { if (v !== S.bars) regrid({bars:v}); };
+/* Between x/4 and x/8 the notes keep their length: 4 steps per quarter is 2 steps per 8th */
+let switched = null;
+const setTime = time => {
+  if (time === S.time) return;
+  let sub = S.sub;
+  if (eighths(time) !== eighths(S.time)) {
+    sub = switched?.to === S.sub && switched.kind === eighths(time) ? switched.from : eighths(time) ? Math.max(1, Math.min(4, Math.round(S.sub / 2))) : S.sub * 2;
+    switched = {from:S.sub, to:sub, kind:eighths(S.time)};
+  }
+  regrid({time, sub});
+};
 let taps = [];
 const tapTempo = () => {
   const now = Date.now(); taps = [...taps.filter(t => now - t < 3000), now];
   if (taps.length > 1) setBpm(60000 / ((now - taps[0]) / (taps.length - 1)));
 };
-/* Drop-down sliders. While one is open, bars and subdivision are worked out from the beat as it was when it
-   opened, so sliding past a smaller number and back never loses notes. */
-let dropKind = '', base = null, swallow = false;
-const fromBase = () => { S.pattern = base.pattern; S.clicks = base.clicks; S.clickSub = base.clickSub; resize(); };
+/* Drop-downs */
+let dropKind = '', swallow = false;
+const SUB = {label:'Subdivision', min:1, step:1, get:() => S.sub, set:setSub};
+const chips = (act, list) => list.map(([v, name]) => `<button data-act="${act}" data-v="${v}">${name}</button>`).join('');
+const TIME_CHIPS = chips('time', Object.keys(TIMES).map(t => [t, t])), SWING_CHIPS = chips('swingOn', [[8, '8ths'], [16, '16ths']]);
+all('.timeChips', el => el.innerHTML = TIME_CHIPS); all('.swingChips', el => el.innerHTML = SWING_CHIPS);
+const count = n => Array.from({length:n}, (_, i) => i + 1);
 const DROPS = {
-  swing:{label:'Swing', min:0, max:.5, step:.01, get:() => S.swing, set:v => { S.swing = v; changed(); }, text:() => Math.round(S.swing * 200) + '%', ticks:['0', '50', '100']},
-  bars:{label:'Bars', min:1, max:4, step:1, get:() => S.bars, set:v => { if (v !== S.bars) { S.bars = v; fromBase(); } }, text:() => S.bars, ticks:[1, 2, 3, 4]},
-  sub:{label:'Subdivision', min:1, max:8, step:1, get:() => S.sub, set:v => { if (v !== S.sub) { S.at = Math.floor(S.at / S.sub) * v; S.sub = v; fromBase(); } }, text:() => `${S.sub} per beat`, ticks:[1, 2, 3, 4, 5, 6, 7, 8]}
+  swing:{label:'Swing', text:() => Math.round(S.swing * 200) + '%', slider:() => ({label:'Swing', min:0, max:.5, step:.01, get:() => S.swing, set:v => { S.swing = v; changed(); }}), ticks:() => [0, 50, 100], chips:SWING_CHIPS},
+  bars:{label:'Bars', text:() => S.bars, slider:() => ({label:'Bars', min:1, max:4, step:1, get:() => S.bars, set:setBars}), ticks:() => count(4)},
+  sub:{label:'Subdivision', text:() => S.sub + ' per beat', slider:() => ({...SUB, max:maxSub(S.time)}), ticks:() => count(maxSub(S.time))},
+  time:{label:'Time signature', text:() => S.time, top:TIME_CHIPS, slider:() => L === 'land' && {...SUB, max:maxSub(S.time)}, ticks:() => count(maxSub(S.time))}
 };
-const closeDrop = () => { if (!dropKind) return; dropKind = ''; base = null; $('drop').hidden = true; all('[data-act="drop"]', b => b.setAttribute('aria-expanded', false)); };
+const closeDrop = () => { if (!dropKind) return; dropKind = ''; $('drop').hidden = true; all('[data-act="drop"]', b => b.setAttribute('aria-expanded', false)); };
+const fillDrop = () => {
+  const d = DROPS[dropKind], bar = d.slider(), host = document.createElement('span'), box = $('dropBody');
+  box.innerHTML = (d.top ? `<div class="chips four">${d.top}</div>` : '') + (d.top && bar ? '<p>Subdivision</p>' : '') + '<i></i>' + (bar ? `<div class="ticks" aria-hidden="true">${d.ticks().map(t => `<span>${t}</span>`).join('')}</div>` : '') + (d.chips ? `<div class="chips">${d.chips}</div>` : '');
+  if (!bar) return box.querySelector('i').remove();
+  host.id = 'dropSlider'; host.addEventListener('touchstart', e => e.preventDefault(), {passive:false});   // it's all drag: no scroll or zoom gestures
+  box.querySelector('i').replaceWith(host); makeSlider(host, bar);
+};
 const openDrop = (kind, b) => {
   const again = dropKind === kind; closeDrop(); if (again) return;
-  const d = DROPS[kind], box = $('drop'), host = document.createElement('span'), r = b.getBoundingClientRect(), label = () => $('dropVal').textContent = d.text();
-  dropKind = kind; base = {pattern:S.pattern.map(p => [...p]), clicks:S.clicks, clickSub:S.clickSub}; b.setAttribute('aria-expanded', true);
-  host.addEventListener('touchstart', e => e.preventDefault(), {passive:false});   // it's all drag: no scroll or zoom gestures
-  host.id = 'dropSlider'; $('dropSlider').replaceWith(host); $('dropName').textContent = d.label; box.setAttribute('aria-label', d.label);
-  $('dropTicks').innerHTML = d.ticks.map(t => `<span>${t}</span>`).join(''); box.hidden = false;
+  const box = $('drop'), r = b.getBoundingClientRect();
+  dropKind = kind; b.setAttribute('aria-expanded', true); hideTip(); $('dropName').textContent = DROPS[kind].label; box.setAttribute('aria-label', DROPS[kind].label);
+  fillDrop(); box.hidden = false;
   box.style.left = clamp(r.left + r.width / 2 - box.offsetWidth / 2, 8, innerWidth - box.offsetWidth - 8) + 'px'; box.style.top = r.bottom + 8 + 'px';
-  makeSlider(host, {...d, set:v => { d.set(v); label(); }}); label();
+  paint();
 };
 document.addEventListener('pointerdown', e => {
   swallow = false; touched = e.pointerType !== 'mouse';
@@ -829,11 +946,12 @@ const open = id => { hideTip(); $(id).showModal(); };
 const closeAll = () => [...document.querySelectorAll('dialog[open]')].reverse().forEach(d => d.close());
 const ACT = {
   drop:openDrop,
-  play:toggle, tap:tapTempo, bpmDown:() => setBpm(S.bpm - 1), bpmUp:() => setBpm(S.bpm + 1), subDown:() => setSub(-1), subUp:() => setSub(1),
-  bars:v => { S.bars = +v; resize(); },
-  clear:() => { stop(); if (S.metronome) { S.clicks = clickPattern(perBar()); fitClicks(); } else S.pattern = S.pattern.map(r => r.map(() => 0)); changed(); },
-  copy:() => { const a = viewBar() * perBar(); S.clip = S.pattern.map(r => r.slice(a, a + perBar())); paint(); },
-  paste:() => { const a = viewBar() * perBar(); S.pattern = S.pattern.map((r, t) => { const o = [...r]; S.clip[t].forEach((v, i) => { if (a + i < o.length) o[a + i] = v; }); return o; }); changed(); },
+  play:toggle, tap:tapTempo, bpmDown:() => setBpm(S.bpm - 1), bpmUp:() => setBpm(S.bpm + 1), subDown:() => setSub(S.sub - 1), subUp:() => setSub(S.sub + 1),
+  time:v => { setTime(v); if (dropKind === 'time') { fillDrop(); paint(); } }, swingOn:v => { S.swingOn = +v; changed(); },
+  bars:v => setBars(+v),
+  clear:() => { stop(); src = null; if (S.metronome) { S.ownClicks = false; S.clicks = clickBars(G(), S.bars); } else S.pattern = S.pattern.map(r => r.map(() => 0)); changed(); },
+  copy:() => { const a = viewBar() * perBar(); S.clip = {grid:G(), rows:S.pattern.map(r => r.slice(a, a + perBar()))}; paint(); },
+  paste:() => { const a = viewBar() * perBar(), bar = adapt(S.clip.rows, S.clip.grid, G(), 1); src = null; S.pattern = S.pattern.map((r, t) => [...r.slice(0, a), ...bar[t], ...r.slice(a + perBar())]); changed(); },
   mode:v => { if ((v === 'metronome') !== S.metronome) { stop(); S.metronome = !S.metronome; paint(); } },
   dir:v => { S.byTrack = v === 'across'; paint(); }, turn:() => { S.byTrack = !S.byTrack; paint(); },
   page:(v, b) => { S.at = b.dataset.bar ? b.dataset.bar * perBar() : +v; paint(); },
@@ -847,8 +965,8 @@ const ACT = {
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !swallow) ACT[b.dataset.act](b.dataset.v, b); });
 $('grid').addEventListener('click', e => {
   const b = e.target.closest('.pad'); if (!b || swallow) return;
-  const t = +b.dataset.t, i = firstStep() + +b.dataset.c;
-  if (S.metronome) { S.clicks[t][i] = S.clicks[t][i] ? 0 : 1; paint(); }
+  const t = +b.dataset.t, i = page().at + +b.dataset.c; src = null;
+  if (S.metronome) { S.ownClicks = true; S.clicks[t][i] = S.clicks[t][i] ? 0 : 1; paint(); }
   else { S.pattern[t][i] = (S.pattern[t][i] + 1) % 3; changed(); }
 });
 
@@ -946,12 +1064,15 @@ const saveFile = async (name, blob) => {
 const cleanPattern = p => DRUMS.map((_, t) => fit((p?.[t] ?? []).map(v => typeof v === 'boolean' ? +v : clamp(Math.round(+v) || 0, 0, 2)), total()));
 const restore = r => {                  // takes a saved rhythm, a .drum file or the autosave
   if (r.bpm) S.bpm = clamp(Math.round(r.bpm) || 120, 10, 320);
-  if (r.subdivisions) S.sub = clamp(Math.round(r.subdivisions) || 4, 1, 8);
+  const old = G();
+  S.time = TIMES[r.time] ? r.time : '4/4';
+  S.sub = clamp(Math.round(r.subdivisions ?? S.sub) || 4, 1, maxSub(S.time));
   if (r.bars) S.bars = clamp(Math.round(r.bars) || 1, 1, 4);
   if (r.swing !== undefined) S.swing = clamp(+r.swing || 0, 0, .5);
-  S.pattern = cleanPattern(Array.isArray(r.pattern) ? r.pattern : S.pattern); fitClicks(); S.at = 0;
+  S.swingOn = [8, 16].includes(r.swingOn) ? r.swingOn : S.sub % 4 ? 8 : 16;   // beats saved before this choice existed swung every second step
+  S.pattern = cleanPattern(Array.isArray(r.pattern) ? r.pattern : S.pattern); S.clicks = S.ownClicks ? adapt(S.clicks, old, G(), S.bars, true) : clickBars(G(), S.bars); S.at = 0; src = null;
 };
-const rhythm = () => ({bpm:S.bpm, subdivisions:S.sub, bars:S.bars, swing:S.swing, pattern:S.pattern.map(r => [...r])});
+const rhythm = () => ({bpm:S.bpm, time:S.time, subdivisions:S.sub, bars:S.bars, swing:S.swing, swingOn:swingUnit() || S.swingOn, pattern:S.pattern.map(r => [...r])});
 $('rhythmPick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { restore(JSON.parse(await f.text())); closeAll(); changed(); } catch (err) { console.error('Load failed', err); } });
 const toWav = b => {
   const ch = b.numberOfChannels, n = b.length, v = new DataView(new ArrayBuffer(44 + n * ch * 2)), str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -962,8 +1083,8 @@ const toWav = b => {
   return new Blob([v.buffer], {type:'audio/wav'});
 };
 const renderWav = async () => {
-  const len = 60 / S.bpm / S.sub, n = total(), ctx = new OfflineAudioContext(2, Math.ceil(44100 * (len * n + 3)), 44100), choke = {gain:null};
-  for (let i = 0; i < n; i++) playDrums(ctx, choke, i, .1 + i * len + (i % 2 ? S.swing * len : 0));
+  const len = stepTime(), n = total(), ctx = new OfflineAudioContext(2, Math.ceil(44100 * (len * n + 3)), 44100), choke = {gain:null};
+  for (let i = 0; i < n; i++) playDrums(ctx, choke, i, .1 + i * len + swingDelay(i));
   return toWav(await ctx.startRendering());
 };
 const exportWav = async () => {
@@ -1025,7 +1146,7 @@ const drawRhythms = () => {
   list.replaceChildren(...[BASIC, ...rhythms].map(r => {
     const el = document.createElement('div'), info = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
     el.className = 'rhy'; b.textContent = r.name;
-    s.textContent = `${r.bpm} BPM · ${r.bars} ${r.bars === 1 ? 'bar' : 'bars'} · ${r.subdivisions}/4 · ${r === BASIC ? 'Default' : new Date(r.createdAt).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}`;
+    s.textContent = `${r.bpm} BPM · ${r.bars} ${r.bars === 1 ? 'bar' : 'bars'} · ${r.time ?? '4/4'} · ${r === BASIC ? 'Default' : new Date(r.createdAt).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}`;
     info.append(b, s); el.append(info);
     const act = (name, tip, fn, cls = '') => { const n = document.createElement('button'); n.className = 'btn sq ' + cls; n.innerHTML = icon(name); n.setAttribute('aria-label', tip); n.dataset.tip = tip; n.addEventListener('click', fn); el.append(n); };
     act('play', 'Load rhythm', () => { stop(); restore(r); closeAll(); changed(); });
