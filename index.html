@@ -803,15 +803,16 @@ const adaptBar = (row, A, B) => {
   });
   return out;
 };
-const adapt = (rows, A, B, bars, repeat) => rows.map(row => Array.from({length:bars}, (_, b) => {
-  const had = row.length / A.steps, bar = row.slice((b < had ? b : repeat ? 0 : had) * A.steps).slice(0, A.steps);
+/* Added bars are copies of the last one there was */
+const adapt = (rows, A, B, bars) => rows.map(row => Array.from({length:bars}, (_, b) => {
+  const had = Math.ceil(row.length / A.steps), bar = row.slice(Math.min(b, had - 1) * A.steps).slice(0, A.steps);
   return !bar.length ? Array(B.steps).fill(0) : A === B ? bar : adaptBar(bar, A, B);
 }).flat());
 /* Metronome: accent on 1, a click on every beat; beats inside a group of 8ths or 16ths get the softer click */
 const clickBars = (G, bars) => adapt([0, 1, 2, 3].map(t => Array.from({length:G.steps}, (_, i) => {
   const pulse = G.starts.includes(i);
   return t === 0 ? i ? 0 : 2 : t === 1 ? +(i > 0 && pulse) : t === 2 ? +(!pulse && i % G.sub === 0) : 0;
-})), G, G, bars, true);
+})), G, G, bars);
 
 /* ---------- State ---------- */
 const S = {
@@ -1191,7 +1192,7 @@ const regrid = (kind, next) => {
   swapGrid(old => {
     src ??= {grid:old, pattern:S.pattern.map(r => [...r]), clicks:S.clicks.map(r => [...r])};
     Object.assign(S, next);
-    S.pattern = adapt(src.pattern, src.grid, G(), S.bars); S.clicks = S.ownClicks ? adapt(src.clicks, src.grid, G(), S.bars, true) : clickBars(G(), S.bars);
+    S.pattern = adapt(src.pattern, src.grid, G(), S.bars); S.clicks = S.ownClicks ? adapt(src.clicks, src.grid, G(), S.bars) : clickBars(G(), S.bars);
   });
 };
 
@@ -1219,7 +1220,12 @@ const subFor = (time, want) => {
   return sub;
 };
 const setSub = v => { v = clamp(v, 1, maxSub(S.time)); if (v !== S.sub) { const w = {sub:v, type:G().type}; regrid('sub', {sub:v}); want = w; } };
-const setBars = v => { if (v !== S.bars) regrid('bars', {bars:v}); };
+/* An added bar is always a copy of the one before it. Bars taken away only come back with undo, or by sliding back in the same drag. */
+const setBars = v => {
+  if (v === S.bars) return;
+  if (v > S.bars && src && !(lastKind === 'bars' && Date.now() - lastAt < 1000)) { const cut = rows => rows.map(r => r.slice(0, S.bars * src.grid.steps)); src = {grid:src.grid, pattern:cut(src.pattern), clicks:cut(src.clicks)}; }
+  regrid('bars', {bars:v});
+};
 const setTime = (n, d) => {
   const time = clamp(n, 1, TYPES[d].most) + '/' + d; if (time === S.time) return;
   const w = want ?? {sub:S.sub, type:G().type}; regrid('time', {time, sub:subFor(time, w)}); want = w;
@@ -1404,7 +1410,7 @@ const restore = r => {                  // takes a saved rhythm, a .drum file or
   if (r.bars) S.bars = clamp(Math.round(r.bars) || 1, 1, 4);
   if (r.swing !== undefined) S.swing = clamp(+r.swing || 0, 0, .5);
   S.swingOn = [8, 16].includes(r.swingOn) ? r.swingOn : S.sub % 4 ? 8 : 16;   // beats saved before this choice existed swung every second step
-  S.pattern = cleanPattern(Array.isArray(r.pattern) ? r.pattern : S.pattern); S.clicks = S.ownClicks ? adapt(S.clicks, old, G(), S.bars, true) : clickBars(G(), S.bars); S.at = 0; src = null;
+  S.pattern = cleanPattern(Array.isArray(r.pattern) ? r.pattern : S.pattern); S.clicks = S.ownClicks ? adapt(S.clicks, old, G(), S.bars) : clickBars(G(), S.bars); S.at = 0; src = null;
 };
 const rhythm = () => ({bpm:S.bpm, time:S.time, subdivisions:S.sub, bars:S.bars, swing:S.swing, swingOn:swingUnit() || S.swingOn, pattern:S.pattern.map(r => [...r])});
 $('rhythmPick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const r = JSON.parse(await f.text()); if (Array.isArray(r?.rhythms)) { open('rhyDlg'); await importRhythms([f]); return; } stop(); remember(); restore(r); closeAll(); changed(); } catch (err) { console.error('Load failed', err); } });
