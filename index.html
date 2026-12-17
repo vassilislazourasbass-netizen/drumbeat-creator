@@ -131,6 +131,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .desk .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 24px;background:var(--surf);border-bottom-width:1px}
 .desk .acts{display:contents}
 .desk h1{margin-right:8px}
+@media (max-width:1439px){.desk h1 span{display:none}}
+#countBtn[aria-pressed=true]{background:var(--blue);color:#fff}.small #countBtn,.metro #countBtn{display:none}
+.play b{font-size:26px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 .desk .trans{order:2;gap:12px}
 .desk .kitRow{order:4;gap:8px;margin-left:auto}
 .desk #rhyBtn{order:5}.desk #bigBtn{order:6}
@@ -292,6 +295,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
 .land .sets h3{margin:8px 0 4px}.land .sets .line{min-height:46px;gap:8px}.land .sets .act{height:42px}
 .land .sets .line>span:first-child{width:82px}.land .sets .val{width:38px}
 .land .sets .seg button,.land .sets .step2 button{height:38px}.land .sets .seg{min-width:0}.land .sets .seg button{flex:1 1 0;min-width:0;padding:0 2px}.land .sets .line:has(.type)>span:first-child{width:auto}.land .sets .extra{margin-top:8px}
+.land .sets .tempoLine{display:none}.land.metro .sets .tempoLine{display:flex}
 .land .sets .wide{margin-top:8px;height:42px}
 .land.metro .sets{grid-template:"t r" auto "s r" auto "c r" 1fr / 1fr 1fr}
 @container sheet (min-width:750px){.land .sets{grid-template:"t r v" auto "s r v" auto "s c v" 1fr / 1fr 1fr 1fr}.land .sets .type button small{font-size:11px}}
@@ -318,7 +322,11 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
 .row{display:flex;gap:8px}
 .rhy{display:flex;align-items:center;gap:6px;min-height:60px;padding:8px 8px 8px 14px;border-radius:10px;background:var(--surf);margin-top:6px}
 .rhy>div{flex:1;min-width:0}.rhy b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rhy small{display:block;font-size:13px;line-height:18px;color:var(--mut)}
-.none{color:var(--mut);text-align:center;padding:36px 0}
+.none{color:var(--mut);padding:6px 0 4px}
+#builtIn{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:6px}
+#builtIn button{min-height:54px;padding:7px 12px;border-radius:10px;background:var(--surf);text-align:left}
+#builtIn b{display:block;font-weight:600}#builtIn small{display:block;font-size:13px;line-height:17px;color:var(--mut)}
+@media (hover:hover){#builtIn button:hover{background:var(--up)}}
 #delDlg{max-width:360px;padding:20px}#delDlg h2{font-size:18px;line-height:24px;overflow-wrap:anywhere}#delDlg p{color:var(--mut);margin:6px 0 18px}
 #delDlg .main{background:#b23a5e}
 </style>
@@ -342,6 +350,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
       </div>
       <span id="tempoSlider" data-slider="bpm"></span>
       <button class="btn" id="tap" data-act="tap">Tap</button>
+      <button class="btn" id="countBtn" data-act="countToggle" data-tip="One bar of clicks before the beat">Count-in</button>
       <button class="btn sq" id="mixBtn" data-act="mixer" aria-label="Mixer" data-icon="mixer"></button>
     </div>
     <div class="quick" role="group" aria-label="Quick controls">
@@ -416,7 +425,8 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
     <section style="grid-area:r">
     <h3>Rhythm</h3>
     <div class="grp">
-      <div class="line"><span>Tempo</span><span data-slider="bpm"></span><span class="val" data-out="bpm"></span></div>
+      <div class="line"><span>Count-in</span><div class="seg" role="group" aria-label="Count-in"><button data-act="countIn" data-v="off">Off</button><button data-act="countIn" data-v="on">1 bar</button></div></div>
+      <div class="line tempoLine"><span>Tempo</span><span data-slider="bpm"></span><span class="val" data-out="bpm"></span></div>
       <div class="line"><span>Swing</span><span data-slider="swing"></span><span class="val" data-out="swing"></span></div>
       <div class="line"><span>Swing on</span><div class="seg swingChips" role="group" aria-label="Swing which notes"></div></div>
       <div class="line"><span>Subdivision</span><div class="step2"><button data-act="subDown" aria-label="Fewer subdivisions" data-icon="minus"></button><b data-out="sub">4</b><button data-act="subUp" aria-label="More subdivisions" data-icon="plus"></button></div></div>
@@ -473,7 +483,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
 
 <dialog id="rhyDlg" aria-label="My Rhythms">
   <div class="sh"><h2>My Rhythms</h2><button class="done" data-act="close">Done</button></div>
-  <div class="body"><div class="row"><input class="field" id="rhyName" placeholder="Name this rhythm…" aria-label="Rhythm name" enterkeyhint="done"><button class="btn main" id="rhySave" disabled>Save</button></div><h3>Saved rhythms</h3><div id="rhyList"></div></div>
+  <div class="body"><div class="row"><input class="field" id="rhyName" placeholder="Name this rhythm…" aria-label="Rhythm name" enterkeyhint="done"><button class="btn main" id="rhySave" disabled>Save</button></div><h3>Your beats</h3><div id="rhyList"></div><h3>Built-in beats</h3><div id="builtIn"></div></div>
 </dialog>
 
 <dialog id="delDlg" role="alertdialog" aria-labelledby="delTitle"><h2 id="delTitle"></h2><p>This rhythm will be permanently deleted.</p><div class="row"><button class="btn" id="delNo" style="flex:1">Cancel</button><button class="btn main" id="delYes" style="flex:1">Delete</button></div></dialog>
@@ -547,11 +557,38 @@ const CLICKS = [
 const ACCENT_GAIN = 1.6, ACCENT_SLOT = 100, DEFAULT_KIT = '808', KIT_COUNT = 10;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const fit = (row, n) => Array.from({length:n}, (_, i) => row[i] ?? 0);
-/* ---------- The basic beat: loads every time the app opens, always in My Rhythms, can't be changed or deleted ---------- */
-const BASIC = Object.freeze({
-  name:'Basic beat', bpm:120, time:'4/4', subdivisions:4, bars:1, swing:0, swingOn:8,
-  pattern:DRUMS.map((_, t) => Array.from({length:16}, (_, i) => +(t === 0 ? i % 8 === 0 : t === 1 ? i % 8 === 4 : t === 2 && i % 2 === 0)))   // kick 1 and 3, snare 2 and 4, hi-hat on 8ths
+/* ---------- Built-in beats: can't be changed or deleted. The first one loads every time the app opens ----------
+   One line per drum: x = hit, X = accent, . = rest, a space between beats. swing: [amount, on 8ths or 16ths] */
+const beat = (name, bpm, time, subdivisions, lines, {bars = 1, swing = [0, 8]} = {}) => Object.freeze({
+  name, bpm, time, subdivisions, bars, swing:swing[0], swingOn:swing[1],
+  pattern:DRUMS.map(d => [...(lines[d.sound] ?? '').replace(/ /g, '')].map(c => c === 'X' ? 2 : c === 'x' ? 1 : 0))
 });
+const BUILT_IN = [
+  beat('Basic beat', 120, '4/4', 4, {kick:'x... .... x... ....', snare:'.... x... .... x...', hat:'x.x. x.x. x.x. x.x.'}),
+  beat('Rock', 120, '4/4', 4, {kick:'x... .... x.x. ....', snare:'.... X... .... X...', hat:'x.x. x.x. x.x. x.x.'}),
+  beat('Half-time rock', 140, '4/4', 4, {kick:'x... .... ..x. ....', snare:'.... .... X... ....', hat:'x.x. x.x. x.x. x.x.'}),
+  beat('Motown', 126, '4/4', 4, {kick:'x... ..x. x... ..x.', snare:'x... x... x... x...', hat:'x.x. x.x. x.x. x.x.'}),
+  beat('Funk', 100, '4/4', 4, {kick:'X..x ..x. ..x. ....', snare:'.... X..x .x.. X...', hat:'x.x. x.x. x.x. x.x.'}),
+  beat('Disco', 118, '4/4', 4, {kick:'x... x... x... x...', snare:'.... X... .... X...', hat:'x... x... x... x...', openHat:'..x. ..x. ..x. ..x.'}),
+  beat('House', 124, '4/4', 4, {kick:'X... X... X... X...', clap:'.... x... .... x...', hat:'...x ...x ...x ...x', openHat:'..x. ..x. ..x. ..x.'}),
+  beat('Hip-hop', 90, '4/4', 4, {kick:'X... ...x ..x. ....', snare:'.... X... .... X...', hat:'x.x. x.x. x.x. x.x.'}, {swing:[.2, 16]}),
+  beat('Trap', 140, '4/4', 4, {kick:'X... ..x. ..x. ....', clap:'.... .... X... ....', hat:'x.x. x.xx x.x. xxx.'}),
+  beat('Drum and bass', 172, '4/4', 4, {kick:'X... .... ..x. ....', snare:'.... X... .... X...', hat:'x.x. x.x. x.x. x.x.'}),
+  beat('Reggae one drop', 140, '4/4', 2, {kick:'.. .. X. ..', snare:'.. .. x. ..', hat:'xx Xx xx Xx'}),
+  beat('Reggaeton', 94, '4/4', 4, {kick:'X... x... X... x...', snare:'...x ..x. ...x ..x.', hat:'x.x. x.x. x.x. x.x.'}),
+  beat('Blues shuffle', 120, '4/4', 3, {kick:'x.. ... x.. ...', snare:'... X.. ... X..', hat:'x.x x.x x.x x.x'}),
+  beat('Slow blues', 90, '12/8', 1, {kick:'x.. ... x.. ..x', snare:'... X.. ... X..', hat:'xxx xxx xxx xxx'}),
+  beat('Jazz swing', 140, '4/4', 3, {kick:'x.. ... ... ...', hat:'... x.. ... x..', ride:'x.. X.x x.. X.x'}),
+  beat('Jazz waltz', 150, '3/4', 3, {kick:'x.. ... ...', hat:'... x.. ...', ride:'x.. x.x x..'}),
+  beat('Bossa nova', 130, '4/4', 2, {kick:'x. .x x. .x x. .x x. .x', snare:'x. .x .. x. .. x. .x ..', hat:'xx xx xx xx xx xx xx xx'}, {bars:2}),
+  beat('Samba', 100, '4/4', 4, {kick:'x..x x..x x..x x..x', lowTom:'.... X... .... X...', hat:'XxxX XxxX XxxX XxxX'}),
+  beat('Afro-Cuban 12/8', 180, '12/8', 1, {kick:'x.. ... x.. ...', hat:'x.. x.. x.. x..', cowbell:'x.x .xx .x. x.x'}),
+  beat('Country train', 110, '4/4', 4, {kick:'x... x... x... x...', snare:'xxXx xxXx xxXx xxXx'}),
+  beat('6/8 ballad', 90, '6/8', 2, {kick:'x..... ....x.', snare:'...... X.....', hat:'x.x.x. x.x.x.'}),
+  beat('5/4 groove', 130, '5/4', 2, {kick:'x. .x .. x. ..', snare:'.. .. X. .. X.', hat:'xx xx xx xx xx'}),
+  beat('7/8 groove', 140, '7/8', 2, {kick:'x... .... x.....', snare:'.... X... ....X.', hat:'x.x. x.x. x.x.x.'})
+];
+const BASIC = BUILT_IN[0];
 
 /* ---------- Time signatures ----------
    Any number of beats of any type: "7/8" is seven 8ths. A bar is a list of pulses. Half and quarter beats are one
@@ -621,7 +658,7 @@ const S = {
   vols:DRUMS.map(() => 1), muted:new Set(), soloed:new Set(),
   pattern:BASIC.pattern.map(r => [...r]),
   clicks:null, ownClicks:false,
-  metronome:false, byTrack:true, at:0, clip:null, playing:false, step:-1   // at = the step whose page is on screen
+  metronome:false, countIn:false, count:0, byTrack:true, at:0, clip:null, playing:false, step:-1   // at = the step whose page is on screen
 };
 let L = 'desk';                         // desk, phone (upright) or land (phone sideways)
 const G = () => layoutOf(S.time, S.sub), perBar = () => G().steps, total = () => perBar() * S.bars;
@@ -756,6 +793,7 @@ if (!Array.isArray(rhythms)) rhythms = [];
 /* ---------- Sequencer ---------- */
 let audio = null, nextStep = 0, nextTime = 0, loop = 0, marks = new Set();
 const liveChoke = {gain:null};
+const later = (fn, secs) => { const id = setTimeout(() => { marks.delete(id); fn(); }, Math.max(0, secs * 1000)); marks.add(id); };
 const getAudio = () => {
   if (!audio) {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}   // iPhone: play even with the silent switch on
@@ -768,17 +806,22 @@ const tick = () => {
   const ctx = getAudio(), len = stepTime();
   if (nextTime < ctx.currentTime - .25) nextTime = ctx.currentTime + .05;   // was paused in the background: carry on from here
   while (nextTime < ctx.currentTime + .12) {
+    if (nextStep < 0) {                 // count-in: one bar of clicks, steps -perBar to -1
+      const g = G(), i = nextStep + g.steps, at = nextTime;
+      clickBars(g, 1).forEach((row, t) => { if (row[i]) SOUNDS[CLICKS[t].sound](ctx, S.master * (row[i] === 2 ? ACCENT_GAIN : 1), at); });
+      if (i % g.sub === 0) later(() => { S.count = i / g.sub + 1; paintStep(); }, at - ctx.currentTime);
+      nextStep++; nextTime += len; continue;
+    }
     const step = nextStep % total(), at = nextTime + swingDelay(step);
     if (S.metronome) S.clicks.forEach((row, t) => { if (row[step]) SOUNDS[CLICKS[t].sound](ctx, S.master * (row[step] === 2 ? ACCENT_GAIN : 1), at); });
     else playDrums(ctx, liveChoke, step, at);
-    const id = setTimeout(() => { marks.delete(id); S.step = step; paintStep(); }, Math.max(0, (at - ctx.currentTime) * 1000));
-    marks.add(id);
+    later(() => { S.count = 0; S.step = step; paintStep(); }, at - ctx.currentTime);
     nextStep = (step + 1) % total(); nextTime += len;
   }
   loop = setTimeout(tick, 25);
 };
-const start = () => { nextStep = 0; nextTime = getAudio().currentTime + .05; S.playing = true; S.step = -1; tick(); paint(); };
-const stop = () => { clearTimeout(loop); marks.forEach(clearTimeout); marks.clear(); S.playing = false; S.step = -1; paint(); };
+const start = () => { nextStep = S.countIn && !S.metronome ? -perBar() : 0; S.count = 0; nextTime = getAudio().currentTime + .05; S.playing = true; S.step = -1; tick(); paint(); };
+const stop = () => { clearTimeout(loop); marks.forEach(clearTimeout); marks.clear(); S.playing = false; S.step = -1; S.count = 0; paint(); };
 const toggle = () => S.playing ? stop() : start();
 
 /* ---------- Sliders ---------- */
@@ -862,6 +905,11 @@ const out = (k, v) => outs[k].forEach(el => el.textContent = v);
 const all = (q, fn) => document.querySelectorAll(q).forEach(fn);
 const press = (act, v) => all(`[data-act="${act}"]`, b => b.setAttribute('aria-pressed', b.dataset.v === String(v)));
 const setIcon = (el, name, extra) => { const k = name + (extra ?? ''); if (el.dataset.i !== k) { el.dataset.i = k; el.innerHTML = icon(name, extra); } };
+/* The play button shows the count while counting in */
+const drawPlay = () => {
+  const el = $('play'); if (!S.count) return setIcon(el, S.playing ? 'square' : 'play');
+  if (el.dataset.i !== 'n' + S.count) { el.dataset.i = 'n' + S.count; el.innerHTML = `<b>${S.count}</b>`; }
+};
 let lastFirst = -1;
 /* Everything that moves with the playhead */
 const paintStep = () => {
@@ -881,7 +929,8 @@ const paintStep = () => {
     [...$('tiles').children].forEach(b => b.classList.toggle('on', b === tile));
     if (tile) { const box = $('tiles'), l = tile.offsetLeft - box.offsetLeft; if (l < box.scrollLeft || l + tile.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = l - 8; }
   }
-  const beat = S.step < 0 ? -1 : Math.floor(S.step % g.steps / g.sub);
+  drawPlay();
+  const beat = S.count ? S.count - 1 : S.step < 0 ? -1 : Math.floor(S.step % g.steps / g.sub);
   for (const box of [$('dots'), $('count').lastElementChild]) if (box.childElementCount !== g.beats) box.innerHTML = (box.id ? '<div></div>' : '<i></i>').repeat(g.beats);
   if (S.metronome && L === 'phone') {
     const b = $('count').firstElementChild; b.textContent = beat < 0 ? '–' : beat + 1; b.className = (beat < 0 ? 'off' : beat ? '' : 'one') + (g.beats > 9 ? ' two' : '');
@@ -921,7 +970,8 @@ const paint = () => {
   if (dropKind) { $('dropVal').textContent = DROPS[dropKind].text(); dropDraw?.(); }
   out('bars', S.bars); out('count', rhythms.length ? rhythms.length + ' saved' : '');
   press('mode', S.metronome ? 'metronome' : 'drums'); press('bars', S.bars); press('dir', S.byTrack ? 'across' : 'down');
-  setIcon($('play'), S.playing ? 'square' : 'play'); $('play').setAttribute('aria-label', S.playing ? 'Stop' : 'Play');
+  drawPlay(); $('play').setAttribute('aria-label', S.playing ? 'Stop' : 'Play');
+  press('countIn', S.countIn ? 'on' : 'off'); $('countBtn').setAttribute('aria-pressed', S.countIn);
   setIcon($('layout'), S.byTrack ? 'monitor' : 'smartphone'); $('layout').dataset.tip = S.byTrack ? 'Run steps down' : 'Run steps across';
   all('[data-act="paste"]', b => b.disabled = !S.clip);
   const tabs = $('barTabs'); tabs.hidden = S.bars === 1;
@@ -941,7 +991,10 @@ const swapGrid = fill => {
   const old = G(), v = viewStep(), bar = Math.floor(v / old.steps), pulse = old.group[v % old.steps];
   fill(old); const g = G();
   if (S.bars > 0 && (g !== old || S.at >= total())) S.at = Math.min(bar, S.bars - 1) * g.steps + g.starts[Math.min(pulse, g.starts.length - 1)];
-  if (S.playing && (g !== old || nextStep >= total())) {
+  if (S.playing && g !== old && nextStep < 0) {      // still counting in: carry on the count in the new bar
+    const at8 = (nextStep + old.steps) / old.per8, i = Math.min(g.steps, Math.ceil(at8 * g.per8 - 1e-6));
+    nextTime += Math.max(0, i / g.per8 - at8) * 30 / S.bpm; nextStep = i - g.steps;
+  } else if (S.playing && (g !== old || nextStep >= total())) {
     const at8 = nextStep % old.steps / old.per8, b = Math.floor(nextStep / old.steps), i = Math.min(g.steps, Math.ceil(at8 * g.per8 - 1e-6));
     nextTime += Math.max(0, i / g.per8 - at8) * 30 / S.bpm; nextStep = (b * g.steps + i) % total();
     marks.forEach(clearTimeout); marks.clear(); S.step = (nextStep - 1 + total()) % total();
@@ -1040,6 +1093,7 @@ const ACT = {
   drop:openDrop,
   play:toggle, tap:tapTempo, bpmDown:() => setBpm(S.bpm - 1), bpmUp:() => setBpm(S.bpm + 1), subDown:() => setSub(S.sub - 1), subUp:() => setSub(S.sub + 1),
   beatsDown:() => setTime(G().beats - 1, G().type), beatsUp:() => setTime(G().beats + 1, G().type), type:v => setTime(G().beats, +v), swingOn:v => { if (+v !== swingUnit()) { remember(); S.swingOn = +v; changed(); } },
+  countIn:v => { S.countIn = v === 'on'; paint(); }, countToggle:() => { S.countIn = !S.countIn; paint(); },
   undo:() => travel(past, future), redo:() => travel(future, past), shareLink:() => shareLink(), copyLink:() => copyLink(), shareWav:() => exportWav(true),
   bars:v => setBars(+v),
   clear:() => { stop(); remember(); src = null; if (S.metronome) { S.ownClicks = false; S.clicks = clickBars(G(), S.bars); } else S.pattern = S.pattern.map(r => r.map(() => 0)); changed(); },
@@ -1271,21 +1325,25 @@ click('kitCancel', () => $('kitDlg').close());
 
 /* ---------- My Rhythms ---------- */
 let doomed = null;
+const loadBeat = r => { stop(); remember(); restore(r); closeAll(); changed(); };
+$('builtIn').append(...BUILT_IN.map(r => {
+  const el = document.createElement('button'); el.innerHTML = `<b>${r.name}</b><small>${r.bpm} BPM · ${r.time}${r === BASIC ? ' · Default' : ''}</small>`;
+  el.addEventListener('click', () => loadBeat(r)); return el;
+}));
 const drawRhythms = () => {
   const list = $('rhyList');
-  list.replaceChildren(...[BASIC, ...rhythms].map(r => {
+  if (!rhythms.length) { list.innerHTML = '<p class="none">Beats you save will show here.</p>'; return; }
+  list.replaceChildren(...rhythms.map(r => {
     const el = document.createElement('div'), info = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
     el.className = 'rhy'; b.textContent = r.name;
-    s.textContent = `${r.bpm} BPM · ${r.bars} ${r.bars === 1 ? 'bar' : 'bars'} · ${r.time ?? '4/4'} · ${r === BASIC ? 'Default' : new Date(r.createdAt).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}`;
+    s.textContent = `${r.bpm} BPM · ${r.bars} ${r.bars === 1 ? 'bar' : 'bars'} · ${r.time ?? '4/4'} · ${new Date(r.createdAt).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}`;
     info.append(b, s); el.append(info);
     const act = (name, tip, fn, cls = '') => { const n = document.createElement('button'); n.className = 'btn sq ' + cls; n.innerHTML = icon(name); n.setAttribute('aria-label', tip); n.dataset.tip = tip; n.addEventListener('click', fn); el.append(n); };
-    act('play', 'Load rhythm', () => { stop(); remember(); restore(r); closeAll(); changed(); });
-    if (r === BASIC) return el;
+    act('play', 'Load rhythm', () => loadBeat(r));
     act('refresh', 'Update with current pattern', () => { Object.assign(r, rhythm()); write('dm_rhythms', rhythms); hideTip(); drawRhythms(); });
     act('trash', 'Delete rhythm', () => { doomed = r; $('delTitle').textContent = `Delete "${r.name}"?`; open('delDlg'); }, 'danger');
     return el;
   }));
-  if (!rhythms.length) list.insertAdjacentHTML('beforeend', '<p class="none">Beats you save will show here.</p>');
 };
 const addRhythm = () => {
   const name = $('rhyName').value.trim(); if (!name) return;
