@@ -322,6 +322,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
 .danger{color:var(--pink)}
 .hint{font-size:13px;line-height:18px;color:var(--mut);padding-top:10px}.hint.err{color:var(--yel)}
 .row{display:flex;gap:8px}
+.hd{display:flex;align-items:center;gap:6px;margin-top:14px}.hd h3{flex:1;margin:0}.hd .btn{height:40px;font-size:14px;padding:0 12px;gap:6px}.hd .btn .icon{width:16px;height:16px}
 .rhy{display:flex;align-items:center;gap:6px;min-height:60px;padding:8px 8px 8px 14px;border-radius:10px;background:var(--surf);margin-top:6px}
 .rhy>div{flex:1;min-width:0}.rhy b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rhy small{display:block;font-size:13px;line-height:18px;color:var(--mut)}
 .none{color:var(--mut);padding:6px 0 4px}
@@ -485,13 +486,14 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
 
 <dialog id="rhyDlg" aria-label="My Rhythms">
   <div class="sh"><h2>My Rhythms</h2><button class="done" data-act="close">Done</button></div>
-  <div class="body"><div class="row"><input class="field" id="rhyName" placeholder="Name this rhythm…" aria-label="Rhythm name" enterkeyhint="done"><button class="btn main" id="rhySave" disabled>Save</button></div><h3>Your beats</h3><div id="rhyList"></div><h3>Built-in beats</h3><div id="builtIn"></div></div>
+  <div class="body"><div class="row"><input class="field" id="rhyName" placeholder="Name this rhythm…" aria-label="Rhythm name" enterkeyhint="done"><button class="btn main" id="rhySave" disabled>Save</button></div><div class="hd"><h3>Your beats</h3><button class="btn" id="rhyImport" data-icon="folder">Import</button><button class="btn" id="rhyExport" data-icon="download">Export</button></div><div id="rhyList"></div><h3>Built-in beats</h3><div id="builtIn"></div></div>
 </dialog>
 
 <dialog id="delDlg" role="alertdialog" aria-labelledby="delTitle"><h2 id="delTitle"></h2><p>This rhythm will be permanently deleted.</p><div class="row"><button class="btn" id="delNo" style="flex:1">Cancel</button><button class="btn main" id="delYes" style="flex:1">Delete</button></div></dialog>
 
 <input type="file" id="audioPick" accept="audio/*" hidden>
 <input type="file" id="rhythmPick" accept=".drum,.json" hidden>
+<input type="file" id="listPick" accept=".drum,.json" multiple hidden>
 
 <script>
 {
@@ -1321,7 +1323,7 @@ document.addEventListener('pointerdown', hideTip, true);
 
 /* ---------- Files ---------- */
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-if (IOS) $('rhythmPick').removeAttribute('accept');   // iPhone greys out .drum files otherwise
+if (IOS) for (const id of ['rhythmPick', 'listPick']) $(id).removeAttribute('accept');   // iPhone greys out .drum files otherwise
 const saveFile = async (name, blob) => {
   if (navigator.standalone) {            // opened from the iPhone Home Screen: downloads need the share sheet
     const file = new File([blob], name, {type:blob.type});
@@ -1342,7 +1344,7 @@ const restore = r => {                  // takes a saved rhythm, a .drum file or
   S.pattern = cleanPattern(Array.isArray(r.pattern) ? r.pattern : S.pattern); S.clicks = S.ownClicks ? adapt(S.clicks, old, G(), S.bars, true) : clickBars(G(), S.bars); S.at = 0; src = null;
 };
 const rhythm = () => ({bpm:S.bpm, time:S.time, subdivisions:S.sub, bars:S.bars, swing:S.swing, swingOn:swingUnit() || S.swingOn, pattern:S.pattern.map(r => [...r])});
-$('rhythmPick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const r = JSON.parse(await f.text()); stop(); remember(); restore(r); closeAll(); changed(); } catch (err) { console.error('Load failed', err); } });
+$('rhythmPick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const r = JSON.parse(await f.text()); if (Array.isArray(r?.rhythms)) { open('rhyDlg'); await importRhythms([f]); return; } stop(); remember(); restore(r); closeAll(); changed(); } catch (err) { console.error('Load failed', err); } });
 const toWav = b => {
   const ch = b.numberOfChannels, n = b.length, v = new DataView(new ArrayBuffer(44 + n * ch * 2)), str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
   str(0, 'RIFF'); v.setUint32(4, 36 + n * ch * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
@@ -1451,7 +1453,7 @@ $('builtIn').append(...BUILT_IN.map(r => {
   el.addEventListener('click', () => loadBeat(r)); return el;
 }));
 const drawRhythms = () => {
-  const list = $('rhyList');
+  const list = $('rhyList'); $('rhyExport').disabled = !rhythms.length;
   if (!rhythms.length) { list.innerHTML = '<p class="none">Beats you save will show here.</p>'; return; }
   list.replaceChildren(...rhythms.map(r => {
     const el = document.createElement('div'), info = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
@@ -1473,6 +1475,32 @@ const addRhythm = () => {
 click('rhySave', addRhythm);
 $('rhyName').addEventListener('input', () => $('rhySave').disabled = !$('rhyName').value.trim());
 $('rhyName').addEventListener('keydown', e => { if (e.key === 'Enter') addRhythm(); });
+/* Import and export: one file holds every saved rhythm. Import also takes single rhythm files, and skips beats already in the list. */
+const tidy = (r, name) => {
+  if (!r || typeof r !== 'object' || !Array.isArray(r.pattern) || !r.pattern.some(Array.isArray)) return null;
+  const time = goodTime(r.time) ? r.time : '4/4', made = new Date(r.createdAt ?? Date.now());
+  return {name:String(r.name ?? name).trim().slice(0, 80) || 'Rhythm', bpm:clamp(Math.round(r.bpm) || 120, 10, 320), time, subdivisions:clamp(Math.round(r.subdivisions) || 4, 1, maxSub(time)),
+    bars:clamp(Math.round(r.bars) || 1, 1, 4), swing:clamp(+r.swing || 0, 0, .5), ...([8, 16].includes(r.swingOn) && {swingOn:r.swingOn}),
+    pattern:DRUMS.map((_, t) => (Array.isArray(r.pattern[t]) ? r.pattern[t] : []).slice(0, 4 * MAX_STEPS).map(v => clamp(Math.round(+v) || 0, 0, 3))), createdAt:(isNaN(made) ? new Date() : made).toISOString()};
+};
+const sameAs = r => { const {createdAt, ...rest} = tidy(r, r.name) ?? {}; return JSON.stringify(rest); };
+const importRhythms = async files => {
+  const have = new Set(rhythms.map(sameAs)), fresh = []; let found = 0;
+  for (const f of files) {
+    let data = null; try { data = JSON.parse(await f.text()); } catch {}
+    for (const item of Array.isArray(data?.rhythms) ? data.rhythms : [data]) {
+      const r = tidy(item, f.name.replace(/\.\w+$/, '')); if (!r) continue;
+      found++; const key = sameAs(r); if (!have.has(key)) { have.add(key); fresh.push(r); }
+    }
+  }
+  const before = rhythms; rhythms = [...fresh, ...rhythms];
+  if (fresh.length && !write('dm_rhythms', rhythms)) { rhythms = before; toast('Not enough space to import'); }
+  else toast(fresh.length ? `${fresh.length} ${fresh.length === 1 ? 'rhythm' : 'rhythms'} imported` : found ? 'Already in your list' : 'No rhythms in that file');
+  drawRhythms(); paint();
+};
+click('rhyImport', () => $('listPick').click());
+$('listPick').addEventListener('change', async e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) await importRhythms(files); });
+click('rhyExport', () => saveFile('my-rhythms.drum', new Blob([JSON.stringify({version:'3.0', rhythms}, null, 2)], {type:'application/json'})));
 click('delNo', () => $('delDlg').close());
 click('delYes', () => { rhythms = rhythms.filter(r => r !== doomed); write('dm_rhythms', rhythms); $('delDlg').close(); drawRhythms(); paint(); });
 for (const id of ['setDlg', 'mixDlg', 'kitDlg', 'rhyDlg']) {  // click outside to close
