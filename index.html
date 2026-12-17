@@ -205,6 +205,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .qb small{font-size:12px;line-height:15px;color:var(--mut)}
 .qb b{font-size:15px;line-height:18px;font-variant-numeric:tabular-nums}
 .qb[aria-expanded=true]{background:var(--blue)}.qb[aria-expanded=true] small{color:#fff}
+.kitQ .icon{order:2;width:19px;height:19px;color:var(--yel)}.kitQ b{display:none}
 .barBox{display:none}
 .land .barBox{display:flex;order:2;background:var(--up);border-radius:8px;flex:none}
 .barBox .tabs{border-left:1px solid #454c66}
@@ -233,7 +234,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .land .play{width:60px}
 .land #tap{padding:0 12px}
 .land .hist{background:var(--up);border-radius:8px}.land .hist .btn{width:40px}.land .quick [data-v=sub]{display:none}.land .bpm small{display:none}
-.land .tabs{gap:0}.land .tabs button{min-width:28px;padding:0 8px}
+.land .tabs{gap:0}.land .tabs button{min-width:26px;padding:0 8px}
 .land main{--lb:80px;padding:0 16px calc(8px + var(--sb)*.6);gap:3px}
 .land .rows{gap:3px}
 .land .pads,.land .down .heads,.land .down .step{gap:3px}
@@ -246,7 +247,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 @container bar (min-width:690.1px) and (max-width:725px){.land .quick [data-v=swing]{display:none}}
 @container bar (max-width:690px){.land #tap{display:none}}
 @container bar (max-width:880px){.land .hist .btn{width:36px}}
-@container bar (max-width:600px){.land #rhyBtn{display:none}.land .quick [data-v=swing]{display:none}.land .bpm{padding:0 3px}.land .tempo>button{width:35px}}
+@container bar (max-width:690px){.b3.land .quick [data-v=swing]{display:none}}
+@container bar (min-width:725.1px) and (max-width:755px){.b4.land .quick [data-v=swing]{display:none}}
+@container bar (min-width:822.1px) and (max-width:850px){.b4.land #bigBtn{display:none}}
+@container bar (min-width:880.1px) and (max-width:920px){.b4.land #bigBtn{display:none}}
+@container bar (max-width:600px){.b4.land .tabs button{min-width:22px;padding:0 6px}.b4.land .hist .btn{width:32px}}
+@container bar (max-width:650px){.land #rhyBtn{display:none}.land .quick [data-v=swing]{display:none}.land .bpm{padding:0 3px}.land .tempo>button{width:35px}}
 
 /* Kit menu and tips */
 #menuBack{position:fixed;inset:0;z-index:49}
@@ -357,6 +363,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
       <button class="btn sq" id="mixBtn" data-act="mixer" aria-label="Mixer" data-icon="mixer"></button>
     </div>
     <div class="quick" role="group" aria-label="Quick controls">
+      <button class="qb kitQ drumOnly" data-act="kit" aria-haspopup="listbox" aria-label="Drum kit" data-icon="drum"><small>Kit</small><b data-out="kit"></b></button>
       <button class="qb" data-act="drop" data-v="time" aria-haspopup="dialog" aria-expanded="false"><small>Time</small><b data-out="time"></b></button>
       <button class="qb" data-act="drop" data-v="swing" aria-haspopup="dialog" aria-expanded="false"><small>Swing</small><b data-out="swing"></b></button>
       <button class="qb" data-act="drop" data-v="sub" aria-haspopup="dialog" aria-expanded="false"><small>Subdiv</small><b data-out="sub"></b></button>
@@ -502,6 +509,7 @@ const $ = id => document.getElementById(id);
 
 /* ---------- Icons: Lucide, ISC licence (lucide.dev) ---------- */
 const ICONS = {
+  drum:'<path d="m2 2 8 8M22 2l-8 8"/><ellipse cx="12" cy="9" rx="10" ry="5"/><path d="M7 13.4v7.9M12 14v8M17 13.4v7.9M2 9v8a10 5 0 0 0 20 0V9"/>',
   folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
   redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
@@ -836,6 +844,7 @@ const kitName = id => KITS[id]?.name ?? S.kitNames[kitIndex(id)], kitLabel = () 
 /* ---------- Playing sounds ----------
    Everything goes through one soft limiter: clean up to 80% of full level, then rounded off, so it can never crackle. */
 const buses = new WeakMap();
+let made = [];                          // the nodes made for the current step
 const LIMIT = Float32Array.from({length:8193}, (_, i) => { const x = (i / 4096 - 1) * 4, a = Math.abs(x); return Math.sign(x) * (a < .8 ? a : .8 + .19 * Math.tanh((a - .8) / .19)); });
 const bus = ctx => {
   if (!buses.has(ctx)) { const g = ctx.createGain(), s = ctx.createWaveShaper(); g.gain.value = .25; s.curve = LIMIT; g.connect(s).connect(ctx.destination); buses.set(ctx, g); }
@@ -846,7 +855,7 @@ const tone = (ctx, type, from, to, dur, gain, at) => {
   o.type = type; o.frequency.setValueAtTime(from, at);
   if (to) o.frequency.exponentialRampToValueAtTime(to, at + dur);
   g.gain.setValueAtTime(gain, at); g.gain.exponentialRampToValueAtTime(.001, at + dur);
-  o.connect(g).connect(bus(ctx)); o.start(at); o.stop(at + dur + .05);
+  o.connect(g).connect(bus(ctx)); made.push(g); o.start(at); o.stop(at + dur + .05);
 };
 const CLICK_SOUNDS = {
   clickAccent:(c, v, t) => tone(c, 'sine', 1500, 0, .04, v, t),
@@ -873,7 +882,7 @@ const playSample = (ctx, buffer, gain, at, cut) => {
   const s = ctx.createBufferSource(), g = ctx.createGain();
   s.buffer = buffer; g.gain.setValueAtTime(gain, at);
   if (cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; s.connect(f).connect(g); } else s.connect(g);
-  g.connect(bus(ctx)); s.start(at); return g;
+  g.connect(bus(ctx)); made.push(g); s.start(at); return g;
 };
 /* Plays every drum due on one step. Used live and for the WAV export. */
 const playDrums = (ctx, choke, step, at, kit) => {
@@ -915,7 +924,7 @@ if (!Array.isArray(rhythms)) rhythms = [];
 /* ---------- Sequencer ---------- */
 let audio = null, nextStep = 0, nextTime = 0, loop = 0, marks = new Set();
 const liveChoke = {node:null, level:0};
-const later = (fn, secs) => { const id = setTimeout(() => { marks.delete(id); fn(); }, Math.max(0, secs * 1000)); marks.add(id); };
+const later = (fn, secs) => { const id = setTimeout(() => { marks.delete(id); fn(); }, Math.max(0, secs * 1000)); marks.add(id); return id; };
 const getAudio = () => {
   if (!audio) {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}   // iPhone: play even with the silent switch on
@@ -924,26 +933,44 @@ const getAudio = () => {
   if (audio.state !== 'running') audio.resume();
   return audio;
 };
+/* Browsers slow a page's timers to once a second when its window is hidden or minimised. So a hidden page lines up
+   several seconds of beat at a time, and a worker (which isn't slowed) keeps knocking. Back in view, whatever was lined
+   up but hasn't sounded is taken back, so changes are heard straight away. */
+let lined = [];                         // steps lined up: {step, at, mark, nodes}
+let knock = null; try { knock = new Worker(URL.createObjectURL(new Blob(['let t=0;onmessage=e=>{clearInterval(t);if(e.data)t=setInterval(()=>postMessage(0),e.data)}'], {type:'text/javascript'}))); knock.onmessage = () => S.playing && document.hidden && tick(); } catch {}
+const unline = after => {
+  const out = lined.filter(l => l.at > after); lined = lined.filter(l => l.at <= after);
+  for (const l of out) { clearTimeout(l.mark); marks.delete(l.mark); l.nodes.forEach(n => n.disconnect()); }
+  return out[0];
+};
+document.addEventListener('visibilitychange', () => {
+  if (!S.playing) return;
+  if (!document.hidden) { const first = unline(getAudio().currentTime + .12); if (first) { nextStep = first.step; nextTime = first.at; liveChoke.node = null; } }
+  tick();
+});
 const tick = () => {
-  const ctx = getAudio(), len = stepTime();
+  clearTimeout(loop);
+  const ctx = getAudio(), len = stepTime(), ahead = document.hidden ? 4 : .12;
+  lined = lined.filter(l => l.at > ctx.currentTime - .5);
   if (nextTime < ctx.currentTime - .25) nextTime = ctx.currentTime + .05;   // was paused in the background: carry on from here
-  while (nextTime < ctx.currentTime + .12) {
+  while (nextTime < ctx.currentTime + ahead) {
+    const line = {step:nextStep, at:nextTime, mark:0, nodes:made = []}; lined.push(line);
     if (nextStep < 0) {                 // count-in: one bar of clicks, steps -perBar to -1
       const g = G(), i = nextStep + g.steps, at = nextTime;
       clickBars(g, 1).forEach((row, t) => { if (row[i]) CLICK_SOUNDS[CLICKS[t].sound](ctx, S.master * (row[i] === 2 ? 1 : .65), at); });
-      if (i % g.sub === 0) later(() => { S.count = i / g.sub + 1; paintStep(); }, at - ctx.currentTime);
+      if (i % g.sub === 0) line.mark = later(() => { S.count = i / g.sub + 1; paintStep(); }, at - ctx.currentTime);
       nextStep++; nextTime += len; continue;
     }
     const step = nextStep % total(), at = nextTime + swingDelay(step);
     if (S.metronome) S.clicks.forEach((row, t) => { if (row[step]) CLICK_SOUNDS[CLICKS[t].sound](ctx, S.master * (row[step] === 2 ? 1 : .65), at); });
     else playDrums(ctx, liveChoke, step, at, heard);
-    later(() => { S.count = 0; S.step = step; paintStep(); }, at - ctx.currentTime);
+    line.mark = later(() => { S.count = 0; S.step = step; paintStep(); }, at - ctx.currentTime);
     nextStep = (step + 1) % total(); nextTime += len;
   }
   loop = setTimeout(tick, 25);
 };
-const start = () => { nextStep = S.countIn && !S.metronome ? -perBar() : 0; S.count = 0; if (!S.metronome) prepareNow(); nextTime = getAudio().currentTime + .05; S.playing = true; S.step = -1; tick(); paint(); };
-const stop = () => { clearTimeout(loop); marks.forEach(clearTimeout); marks.clear(); S.playing = false; S.step = -1; S.count = 0; paint(); };
+const start = () => { nextStep = S.countIn && !S.metronome ? -perBar() : 0; S.count = 0; if (!S.metronome) prepareNow(); nextTime = getAudio().currentTime + .05; S.playing = true; S.step = -1; knock?.postMessage(250); tick(); paint(); };
+const stop = () => { clearTimeout(loop); knock?.postMessage(0); if (audio) unline(audio.currentTime + .12); lined = []; marks.forEach(clearTimeout); marks.clear(); S.playing = false; S.step = -1; S.count = 0; paint(); };
 const toggle = () => S.playing ? stop() : start();
 
 /* ---------- Sliders ---------- */
@@ -1073,7 +1100,7 @@ const paintTiles = () => {
 const paint = () => {
   const custom = isCustom(S.kit), want = [L, S.metronome, S.byTrack, pages().cols, custom ? S.kit + [...kitSamples(S.kit).keys()] : ''].join('|');
   if (want !== shape) { shape = want; buildGrid(); }
-  document.body.className = [L, L === 'desk' ? '' : 'small', S.metronome ? 'metro' : ''].join(' ');
+  document.body.className = [L, L === 'desk' ? '' : 'small', S.metronome ? 'metro' : '', S.bars > 2 ? 'b3' : '', S.bars > 3 ? 'b4' : ''].join(' ');
   for (const [el, i] of [...trackEls.map((e, i) => [e, i]), ...[...$('mixRows').children].map((e, i) => [e, i])]) {
     if (S.metronome) continue;
     const m = S.muted.has(i), s = S.soloed.has(i), off = S.soloed.size ? !s : m, mix = el.classList.contains('mix');
@@ -1097,7 +1124,7 @@ const paint = () => {
   setIcon($('layout'), S.byTrack ? 'monitor' : 'smartphone'); $('layout').dataset.tip = S.byTrack ? 'Run steps down' : 'Run steps across';
   all('[data-act="paste"]', b => b.disabled = !S.clip);
   const tabs = $('barTabs'); tabs.hidden = S.bars === 1;
-  if (tabs.childElementCount !== S.bars || tabs.dataset.l !== L) { tabs.dataset.l = L; tabs.innerHTML = Array.from({length:S.bars}, (_, i) => `<button data-act="page" data-bar="${i}" aria-label="Bar ${i + 1}">${L === 'land' && S.bars > 2 ? '' : 'Bar '}${i + 1}</button>`).join(''); }
+  if (tabs.childElementCount !== S.bars || tabs.dataset.l !== L) { tabs.dataset.l = L; tabs.innerHTML = Array.from({length:S.bars}, (_, i) => `<button data-act="page" data-bar="${i}" aria-label="Bar ${i + 1}">${L === 'land' ? '' : 'Bar '}${i + 1}</button>`).join(''); }
   paintTiles(); lastFirst = -1; paintStep();
 };
 const changed = () => { paint(); autosave(); };
@@ -1355,7 +1382,7 @@ const toWav = b => {
 };
 const renderWav = async () => {
   const len = stepTime(), n = total(), ctx = new OfflineAudioContext(2, Math.ceil(44100 * (len * n + 3)), 44100), choke = {node:null, level:0};
-  for (let i = 0; i < n; i++) playDrums(ctx, choke, i, .1 + i * len + swingDelay(i), S.kit);
+  for (let i = 0; i < n; i++) made = [], playDrums(ctx, choke, i, .1 + i * len + swingDelay(i), S.kit);
   return toWav(await ctx.startRendering());
 };
 const exportWav = async share => {
