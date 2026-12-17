@@ -874,29 +874,33 @@ const bus = ctx => {
 const airs = new WeakMap(), airRooms = new Map();
 const airRoom = rate => {
   if (!airRooms.has(rate)) {
-    const n = Math.floor(rate * 1.9), b = new AudioBuffer({length:n, sampleRate:rate, numberOfChannels:2});
+    const n = Math.floor(rate * .95), b = new AudioBuffer({length:n, sampleRate:rate, numberOfChannels:2});
+    const fade = f => 1 - Math.exp(-2 * Math.PI * f / rate);
     for (let c = 0; c < 2; c++) {
-      const d = b.getChannelData(c); let seed = 71 + c * 9973, low = 0, sum = 0;
+      const d = b.getChannelData(c); let seed = 71 + c * 9973, low = 0, mid = 0, warm = 0, sum = 0;
+      const next = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1, kLow = fade(700), kMid = fade(3200);
+      /* Three layers that fade at their own pace, highs first, as walls, furniture and air do */
       for (let i = 0; i < n; i++) {
-        const t = i / rate, dark = 1 - Math.exp(-2 * Math.PI * (1500 + 7000 * Math.exp(-t / .35)) / rate);       // the tail gets darker as it fades, like a real room
-        seed = (seed * 16807) % 2147483647; low += dark * (seed / 1073741823.5 - 1 - low);
-        d[i] = low * Math.min(1, t / .012) * Math.exp(-t / .21) * Math.min(1, (1.9 - t) / .2);
+        const t = i / rate, x = next(); low += kLow * (x - low); mid += kMid * (x - mid);
+        d[i] = (low * 1.25 * Math.exp(-t / .115) + (mid - low) * Math.exp(-t / .095) + (x - mid) * .3 * Math.exp(-t / .045)) * (1 - Math.exp(-t / .018)) * Math.min(1, (.95 - t) / .2);
       }
-      for (const [ms, v] of [[7, .5], [13, -.42], [19, .36], [29, -.3], [41, .24]]) d[Math.floor((ms + c * 1.7) * rate / 1000)] += v;   // the first reflections off the walls
-      for (const v of d) sum += v * v; for (let i = 0, k = 1 / Math.sqrt(sum); i < n; i++) d[i] *= k;
+      /* Many small early reflections instead of a few loud ones, so no single echo stands out */
+      for (let k = 0; k < 70; k++) { const t = .003 + .055 * Math.sqrt((k + (next() + 1) / 2) / 70), at = Math.floor(t * rate); for (let j = 0; j < 12; j++) d[at + j] += next() * .22 * Math.exp(-t / .03) * Math.exp(-j / 4); }
+      const soft = fade(6500); for (let i = 0; i < n; i++) { warm += soft * (d[i] - warm); d[i] = warm; sum += warm * warm; }
+      for (let i = 0, k = 1 / Math.sqrt(sum); i < n; i++) d[i] *= k;
     }
     airRooms.set(rate, b);
   }
   return airRooms.get(rate);
 };
-const airGain = () => .62 * S.reverb ** 1.1;
+const airGain = () => .2 * S.reverb ** .9;
 /* Where drums go in: straight to the limiter, and to the room when Reverb is up */
 const drumsIn = ctx => {
   let a = airs.get(ctx);
   if (!a) { a = {dry:ctx.createGain(), wet:null}; a.dry.connect(bus(ctx)); airs.set(ctx, a); }
   if (!a.wet && S.reverb > 0) {
     const cut = ctx.createBiquadFilter(), wait = ctx.createDelay(.1), verb = ctx.createConvolver(); a.wet = ctx.createGain();
-    cut.type = 'highpass'; cut.frequency.value = 260; cut.Q.value = .6; wait.delayTime.value = .014; verb.normalize = false; verb.buffer = airRoom(ctx.sampleRate); a.wet.gain.value = airGain();
+    cut.type = 'highpass'; cut.frequency.value = 220; cut.Q.value = .5; wait.delayTime.value = .008; verb.normalize = false; verb.buffer = airRoom(ctx.sampleRate); a.wet.gain.value = airGain();
     a.dry.connect(cut).connect(wait).connect(verb).connect(a.wet).connect(bus(ctx)); a.cut = cut;
   }
   return a.dry;
