@@ -137,10 +137,13 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .play b{font-size:26px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 .desk .trans{order:2;gap:12px}
 .desk .kitRow{order:4;gap:8px;margin-left:auto}
-.desk #rhyBtn{order:5}.desk #bigBtn{order:6}
+.desk #rhyBtn{order:5}.desk #bigBtn{order:6}.desk #keysTool{order:7;background:var(--up)}
+@media (min-width:1200px) and (max-width:1279px){#keysTool{display:none}}
+@media (min-width:1280px) and (max-width:1339px){.top:has(#editKit:not([hidden])) #keysTool{display:none}}   /* the pencil needs the room */
 .desk #rhyBtn{width:auto;padding:0 14px;background:var(--up)}.desk #rhyBtn .icon{display:none}
 .desk #bigBtn{background:var(--up)}
 .desk #setBtn,.desk #mixBtn{display:none}
+.small #keysTool{display:none}
 .desk #tempoSlider{width:80px}.desk #kit{width:136px}
 .desk .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 11px;padding:10px 24px;background:var(--surf);border-bottom-width:1px}
 .desk .tools>div{display:flex;align-items:center;gap:6px}
@@ -328,7 +331,12 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
 .danger{color:var(--pink)}
 .hint{font-size:13px;line-height:18px;color:var(--mut);padding-top:10px}.hint.err{color:var(--yel)}
 .row{display:flex;gap:8px}
-.credit{margin:14px 0 4px;text-align:center;font-size:13px}.credit a{color:var(--mut);display:inline-block;padding:8px 12px}
+.credit{margin:14px 0 4px;text-align:center;font-size:13px}.credit a,.credit button{color:var(--mut);display:inline-block;padding:8px 12px;font-size:13px;text-decoration:underline}
+@media not all and (hover:hover){#keysBtn,#keysTool{display:none!important}}
+kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-radius:6px;background:var(--surf2,#353b52);color:var(--txt);text-align:center;white-space:nowrap}
+#tip kbd{margin-left:8px;padding:0;min-width:0;background:none;color:inherit;opacity:.6;line-height:18px}
+#keysDlg{max-width:760px}#keyList{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding-bottom:12px}#keyList .line{min-height:38px;gap:6px}#keyList .line span{flex:1}
+@media (max-width:700px){#keyList{grid-template-columns:1fr}}
 .hd{display:flex;align-items:center;gap:6px;margin-top:14px}.hd h3{flex:1;margin:0}.hd .btn{height:40px;font-size:14px;padding:0 12px;gap:6px}.hd .btn .icon{width:16px;height:16px}
 .rhy{display:flex;align-items:center;gap:6px;min-height:60px;padding:8px 8px 8px 14px;border-radius:10px;background:var(--surf);margin-top:6px}
 .rhy>div{flex:1;min-width:0}.rhy b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rhy small{display:block;font-size:13px;line-height:18px;color:var(--mut)}
@@ -348,6 +356,7 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
       <h1>DRUMBEAT<span> CREATOR</span></h1>
       <div class="hist" role="group" aria-label="History"><button class="btn sq" data-act="undo" aria-label="Undo" data-icon="undo"></button><button class="btn sq" data-act="redo" aria-label="Redo" data-icon="redo"></button></div>
       <button class="btn sq" id="bigBtn" data-act="big" data-tip="Big Beat view" aria-label="Big Beat view" data-icon="maximize2"></button>
+      <button class="btn sq" id="keysTool" data-act="keys" data-tip="Keyboard shortcuts" data-key="?" aria-label="Keyboard shortcuts" data-icon="keyboard"></button>
       <button class="btn sq" id="rhyBtn" data-act="rhythms" aria-label="My Rhythms" data-icon="list"><span>My Rhythms</span></button>
       <button class="btn sq" id="setBtn" data-act="settings" aria-label="Beat settings" data-icon="tune"></button>
     </div>
@@ -475,7 +484,12 @@ dialog::backdrop{background:rgb(0 0 0/.65);animation:fade .2s}
       </div>
     </section>
     <button class="btn wide" style="grid-area:c" data-act="clear" data-icon="trash">Clear pattern</button>
-  </div><p class="credit"><a href="kits/CREDITS.txt" target="_blank" rel="noopener">Sound credits</a></p></div>
+  </div><p class="credit"><a href="kits/CREDITS.txt" target="_blank" rel="noopener">Sound credits</a><button id="keysBtn">Keyboard shortcuts</button></p></div>
+</dialog>
+
+<dialog id="keysDlg" aria-label="Keyboard shortcuts">
+  <div class="sh"><h2>Keyboard shortcuts</h2><button class="done" data-act="close">Done</button></div>
+  <div class="body"><div id="keyList"></div><p class="credit"><a href="kits/CREDITS.txt" target="_blank" rel="noopener">Sound credits</a></p></div>
 </dialog>
 
 <dialog id="mixDlg" aria-label="Mixer">
@@ -510,6 +524,7 @@ const $ = id => document.getElementById(id);
 
 /* ---------- Icons: Lucide, ISC licence (lucide.dev) ---------- */
 const ICONS = {
+  keyboard:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>',
   drum:'<path d="m2 2 8 8M22 2l-8 8"/><ellipse cx="12" cy="9" rx="10" ry="5"/><path d="M7 13.4v7.9M12 14v8M17 13.4v7.9M2 9v8a10 5 0 0 0 20 0V9"/>',
   folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
@@ -1323,7 +1338,7 @@ const ACT = {
   dir:v => { S.byTrack = v === 'across'; paint(); }, turn:() => { S.byTrack = !S.byTrack; paint(); },
   page:(v, b) => { S.at = b.dataset.bar ? b.dataset.bar * perBar() : +v; paint(); },
   mute:v => flip(S.muted, +v), solo:v => flip(S.soloed, +v),
-  mixer:() => open('mixDlg'), settings:() => open('setDlg'), close:(v, b) => b.closest('dialog').close(),
+  mixer:() => open('mixDlg'), settings:() => open('setDlg'), keys:() => open('keysDlg'), close:(v, b) => b.closest('dialog').close(),
   big:() => { hideTip(); $('big').hidden = false; $('bigBtn').blur(); paint(); }, bigFromSettings:() => { closeAll(); ACT.big(); }, bigClose:() => $('big').hidden = true,
   kit:(v, b) => openMenu(b), editKit:() => openKit(), rhythms:() => { drawRhythms(); open('rhyDlg'); },
   saveFile:() => saveFile('rhythm.drum', new Blob([JSON.stringify({version:'3.0', ...rhythm()}, null, 2)], {type:'application/json'})),
@@ -1360,7 +1375,17 @@ $('bpm').addEventListener('click', () => { if (!touched) typeBpm(); else if ($('
 $('bpmInput').addEventListener('blur', commitBpm);
 $('bpmInput').addEventListener('keydown', e => { if (e.key === 'Enter') commitBpm(); else if (e.key === 'Escape') editBpm(false); });
 
-/* Space = play/stop, Enter = tap tempo, up/down = BPM */
+/* ---------- Keyboard ----------
+   Letters go by what is typed, or by the key's place on other layouts (Greek, for one), so they work everywhere. */
+const MAC = /Mac|iP/.test(navigator.platform), CMD = MAC ? '⌘' : 'Ctrl ', SHIFT = MAC ? '⇧' : 'Shift ';
+const letterOf = e => /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : '';
+const toBar = b => { if (b >= 0 && b < S.bars) ACT.page(0, {dataset:{bar:b}}); };
+const stepKit = d => { if (S.metronome) return; S.kit = kitIds[(kitIds.indexOf(S.kit) + d + kitIds.length) % kitIds.length]; prepare(S.kit); changed(); };
+const KEYS = {                           // letter -> what it does; a star marks the ones that need the drum grid
+  t:tapTempo, c:() => ACT.countToggle(), m:() => ACT.mode(S.metronome ? 'drums' : 'metronome'), b:() => { if ($('big').hidden) ACT.big(); else ACT.bigClose(); },
+  'k*':() => openMenu([...document.querySelectorAll('[data-act=kit]')].find(el => el.offsetParent) ?? $('kit')), 'r*':() => ACT.rhythms(), x:() => ACT.mixer(), s:() => ACT.settings()
+};
+const CMD_KEYS = {z:e => ACT[e.shiftKey ? 'redo' : 'undo'](), y:() => ACT.redo(), 'c*':() => { ACT.copy(); toast(S.bars > 1 ? `Bar ${viewBar() + 1} copied` : 'Bar copied'); }, 'v*':() => S.clip && ACT.paste(), 's*':() => ACT.saveFile(), 'e*':() => ACT.wav()};
 window.addEventListener('keydown', e => {
   if (e.defaultPrevented || /INPUT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]') || !$('menu').hidden) return;
   if (!$('pad').hidden) {                // a keyboard connected to an iPad works too
@@ -1368,12 +1393,30 @@ window.addEventListener('keydown', e => {
     if (k) { e.preventDefault(); padKey(k); return; }
     if (e.key === 'Escape') { closePad(); return; }
   }
-  if ((e.metaKey || e.ctrlKey) && /^[zy]$/i.test(e.key)) { e.preventDefault(); ACT[e.shiftKey || /y/i.test(e.key) ? 'redo' : 'undo'](); return; }
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const key = letterOf(e), find = list => list[key] ?? (S.metronome ? null : list[key + '*']);
+  if (e.altKey) return;
+  if (e.metaKey || e.ctrlKey) {
+    const act = key && find(CMD_KEYS); if (!act || (key === 'c' && String(getSelection()))) return;
+    e.preventDefault(); if (!e.repeat || key === 'z' || key === 'y') act(e); return;
+  }
   if (e.key === 'Escape') { closeDrop(); $('big').hidden = true; return; }
-  const act = {Space:toggle, Enter:tapTempo, ArrowUp:() => setBpm(S.bpm + 1), ArrowDown:() => setBpm(S.bpm - 1)}[e.code];
-  if (act) { e.preventDefault(); act(); }
+  const digit = /^(?:Digit|Numpad)([1-4])$/.exec(e.code)?.[1], jump = e.shiftKey ? 10 : 1;
+  const act = e.key === '?' || (e.code === 'Slash' && e.shiftKey) ? () => open('keysDlg')
+    : digit ? () => e.shiftKey ? setBars(+digit) : toBar(digit - 1)
+    : {Space:toggle, Enter:tapTempo, ArrowUp:() => setBpm(S.bpm + jump), ArrowDown:() => setBpm(S.bpm - jump), ArrowLeft:() => toBar(viewBar() - 1), ArrowRight:() => toBar(viewBar() + 1), BracketLeft:() => stepKit(-1), BracketRight:() => stepKit(1)}[e.code]
+    ?? (e.shiftKey && /^(Backspace|Delete)$/.test(e.key) ? () => ACT.clear() : key && !e.shiftKey ? find(KEYS) : null);
+  if (!act) return;
+  e.preventDefault(); if (e.repeat && !/^(Arrow|Bracket)/.test(e.code)) return;
+  closeDrop(); act();
 });
+const keyRows = (title, rows) => `<section><h3>${title}</h3><div class="grp">${rows.map(([name, ...keys]) => `<div class="line"><span>${name}</span>${keys.map(k => `<kbd>${k}</kbd>`).join('')}</div>`).join('')}</div></section>`;
+$('keyList').innerHTML = '<div>' + keyRows('Play', [['Play or stop', 'Space'], ['Tempo up or down', '↑', '↓'], ['Tempo by 10', SHIFT + '↑', SHIFT + '↓'], ['Tap tempo', 'T', 'Enter'], ['Count-in', 'C'], ['Drums or metronome', 'M']])
+  + keyRows('Sounds', [['Previous or next kit', '[', ']'], ['Choose a kit', 'K'], ['Mixer', 'X']]) + '</div><div>'
+  + keyRows('Beat', [['Previous or next bar', '←', '→'], ['Go to bar', '1 – 4'], ['Number of bars', SHIFT + '1 – 4'], ['Copy bar', CMD + 'C'], ['Paste bar', CMD + 'V'], ['Undo', CMD + 'Z'], ['Redo', (MAC ? '⇧⌘' : 'Ctrl Shift ') + 'Z'], ['Clear pattern', SHIFT + (MAC ? '⌫' : 'Backspace')]])
+  + keyRows('Open and save', [['My Rhythms', 'R'], ['Settings', 'S'], ['Big Beat view', 'B'], ['Save rhythm file', CMD + 'S'], ['Export as WAV', CMD + 'E'], ['This list', '?']]) + '</div>';
+/* Button tips show their key */
+for (const [id, k] of Object.entries({copy:CMD + 'C', paste:CMD + 'V', clear:SHIFT + (MAC ? '⌫' : 'Backspace'), undo:CMD + 'Z', redo:(MAC ? '⇧⌘' : 'Ctrl Shift ') + 'Z', bigBtn:'B', countBtn:'C'})) $(id).dataset.key = k;
+$('keysBtn').addEventListener('click', () => { $('setDlg').close(); open('keysDlg'); });
 
 /* ---------- Kit menu ---------- */
 let hi = 0, menuFrom = $('kit');
@@ -1393,7 +1436,8 @@ const openMenu = from => {
   m.style.maxHeight = mh + 'px'; m.style.left = clamp(r.left, 16, Math.max(16, w - m.offsetWidth - 16)) + 'px'; m.style.top = clamp(up ? r.top - mh - 6 : r.bottom + 6, 8, Math.max(8, h - mh - 8)) + 'px';
   $('kit').setAttribute('aria-expanded', true); m.focus({preventScroll:true}); highlight(kitIds.indexOf(S.kit));
 };
-const closeMenu = () => { $('menu').hidden = $('menuBack').hidden = true; $('kit').setAttribute('aria-expanded', false); menuFrom.focus({preventScroll:true}); };
+const closeMenu = () => { $('menu').hidden = $('menuBack').hidden = true; $('kit').setAttribute('aria-expanded', false); if (byMouse) document.activeElement?.blur(); else menuFrom.focus({preventScroll:true}); };   // after a click, Space should play rather than reopen the menu
+let byMouse = false; for (const [type, v] of [['pointerdown', true], ['keydown', false]]) window.addEventListener(type, () => byMouse = v, true);
 const pick = i => { S.kit = kitIds[i]; prepare(S.kit); closeMenu(); changed(); };
 $('menuBack').addEventListener('click', closeMenu);
 $('kit').addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', 'Enter', ' '].includes(e.key)) { e.preventDefault(); openMenu($('kit')); } });
@@ -1408,7 +1452,7 @@ let tipTimer = 0, tipEnd = 0;
 const hideTip = () => { clearTimeout(tipTimer); if (!$('tip').hidden) { $('tip').hidden = true; tipEnd = Date.now(); } };
 const showTip = el => {
   const t = $('tip'), r = el.getBoundingClientRect();
-  t.textContent = el.dataset.tip; (el.closest('dialog') ?? document.body).append(t); t.hidden = false;
+  t.textContent = el.dataset.tip; if (el.dataset.key) { const k = document.createElement('kbd'); k.textContent = el.dataset.key; t.append(k); } (el.closest('dialog') ?? document.body).append(t); t.hidden = false;
   const w = t.offsetWidth, h = t.offsetHeight, over = r.top - h - 6;
   t.style.left = clamp(r.left + r.width / 2 - w / 2, 4, innerWidth - w - 4) + 'px'; t.style.top = (over < 0 ? r.bottom + 6 : over) + 'px';
 };
