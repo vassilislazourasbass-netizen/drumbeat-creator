@@ -344,6 +344,34 @@ kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-
 @media (hover:hover){#builtIn button:hover{background:var(--up)}}
 #delDlg{max-width:360px;padding:20px}#delDlg h2{font-size:18px;line-height:24px;overflow-wrap:anywhere}#delDlg p{color:var(--mut);margin:6px 0 18px}
 #delDlg .main{background:#b23a5e}
+/* Windows on a computer: a raised panel with a title bar, a round close button and lighter cards. Phones keep their full-screen sheets. */
+.done .icon,.pic{display:none}
+.desk dialog{--surf:#232839;--up:#2f3548;--line:#363d54;background:#181b27;border-color:#3b4259;border-radius:16px;box-shadow:0 30px 80px rgb(0 0 0/.6)}
+.desk dialog::backdrop{background:rgb(7 9 14/.66)}
+.desk .sh{min-height:64px;padding:10px 14px 10px 24px;border-bottom-width:1px;border-color:var(--line)}
+.desk .sh h2{font-size:20px;line-height:28px}
+.desk .done{width:36px;height:36px;padding:0;border-radius:50%;background:var(--surf);color:var(--mut);display:grid;place-items:center}
+.desk .done span{display:none}.desk .done .icon{display:block;width:18px;height:18px}
+@media (hover:hover){.desk .done:hover{background:var(--up);color:var(--txt)}}
+.desk .body{padding:16px 24px 24px}.desk dialog .field{background:#11131b}.desk .foot{padding:14px 24px}
+.desk .body h3{margin-top:20px}.desk .hd h3{margin:0}.desk .body>h3:first-child{margin-top:0}
+.desk #mixDlg{max-width:560px}.desk #mixDlg .mix{height:50px}.desk #mixDlg .master{height:56px}
+.desk #keyList>div>h3:first-child,.desk .sets section:first-child>h3:first-child{margin-top:0}
+.desk #kitDlg{max-width:540px;max-height:min(860px,calc(100vh - 32px))}.desk #kitDlg .body{padding-bottom:16px}.desk #kitDlg .cols span+span,.desk #kitDlg .sound>div{width:96px}
+.desk #keysDlg{max-width:800px}.desk #keyList{gap:0 24px}.desk kbd{background:#3a4159}.desk #keysDlg .credit{margin-bottom:-12px}
+.desk #delDlg{max-width:380px;padding:24px}
+.desk #rhyDlg{max-width:1040px;max-height:min(820px,calc(100vh - 48px))}
+.desk .rhyBody{display:grid;grid-template-columns:348px 1fr;padding:0;overflow:hidden}
+.desk .rhyBody section{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 24px}
+.desk .rhyBody .mine{border-right:1px solid var(--line)}.desk .rhyBody .lib h3{margin:0 0 10px}
+.desk .pic{display:block;width:100%;height:26px;margin-top:9px}
+.desk #builtIn{grid-template-columns:repeat(3,1fr);gap:10px}
+.desk #builtIn button{padding:10px 14px 12px}
+.desk .rhy{display:grid;grid-template-columns:1fr repeat(3,32px);gap:0 4px;padding:8px 8px 12px 14px;margin-top:10px}
+.desk .rhy>div{display:contents}.desk .rhy b{grid-area:1/1}.desk .rhy small{grid-area:2/1/auto/-1}.desk .rhy .pic{grid-area:3/1/auto/-1;width:calc(100% - 6px)}
+.desk .rhy .btn{grid-row:1;width:32px;height:32px;background:none;color:var(--mut)}.desk .rhy .btn .icon{width:17px;height:17px}.desk .rhy .danger{color:var(--pink)}
+@media (hover:hover){.desk .rhy .btn:hover{background:var(--up);color:var(--txt)}}
+@media (max-width:900px){.desk .rhyBody{display:block;overflow-y:auto}.desk .rhyBody section{overflow:visible}.desk .rhyBody .mine{border-right:0;padding-bottom:0}.desk #rhyDlg{max-width:600px}.desk #builtIn{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -379,7 +407,7 @@ kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-
     <div class="kitRow">
       <button id="kit" class="drumOnly" data-act="kit" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-label="Drum kit" data-icon-after="chevron-down"><span data-out="kit">Default kit</span></button>
       <button class="btn sq kitOnly" id="editKit" data-act="editKit" data-tip="Edit kit" aria-label="Edit kit" data-icon="pencil"></button>
-      <div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums" data-tip="Drums" aria-label="Drums"><svg class="modeIcon" viewBox="0 0 48 32" width="45" height="30" aria-hidden="true"><g fill="currentColor"><g transform="rotate(-12 6.4 8.6)"><ellipse cx="6.4" cy="8.6" rx="5.9" ry="1.15"/><rect x="4.9" y="6.6" width="3" height="2" rx="1"/></g><g transform="rotate(12 41.6 8.6)"><ellipse cx="41.6" cy="8.6" rx="5.9" ry="1.15"/><rect x="40.1" y="6.6" width="3" height="2" rx="1"/></g><g transform="rotate(-5 18.3 8.4)"><rect x="13.5" y="4.2" width="9.6" height="2" rx="1"/><path d="M14.2 6.9h8.2v4.2a1.5 1.5 0 0 1-1.5 1.5h-5.199999999999999a1.5 1.5 0 0 1-1.5-1.5z" opacity="0.55"/></g><g transform="rotate(5 29.7 8.4)"><rect x="24.9" y="4.2" width="9.6" height="2" rx="1"/><path d="M25.599999999999998 6.9h8.2v4.2a1.5 1.5 0 0 1-1.5 1.5h-5.199999999999999a1.5 1.5 0 0 1-1.5-1.5z" opacity="0.55"/></g><rect x="2.6" y="17.4" width="10.8" height="2" rx="1"/><path d="M3.3 20.1h9.4v2.6a1.3 1.3 0 0 1-1.3 1.3H4.6a1.3 1.3 0 0 1-1.3-1.3z" opacity=".55"/><rect x="34.6" y="17.4" width="10.8" height="2" rx="1"/><path d="M35.3 20.1h9.4v7.2a1.4 1.4 0 0 1-1.4 1.4h-6.6a1.4 1.4 0 0 1-1.4-1.4z" opacity=".55"/><circle cx="24" cy="22.4" r="7.2" opacity=".22"/></g><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1"><circle cx="24" cy="22.4" r="8"/></g><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M6.4 10.4v6.2M41.6 10.4v6.2M8 24.6v3.2M8 27.6l-3.2 3M8 27.6l3.2 3M36.4 29.4v1.3M43.6 29.4v1.3"/></g></svg></button><button data-act="mode" data-v="metronome" id="metro" data-tip="Metronome" data-key="M" aria-label="Metronome"><svg class="modeIcon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 3h6.8L19 21H5z"/><path d="M6.2 15.5h11.6M12 15.5 18.4 5"/></g></svg></button></div>
+      <div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums" data-tip="Drums" aria-label="Drums"><svg class="modeIcon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="2" y="1.5" width="20" height="21" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5.00" y="4.40" width="7.40" height="2.80" rx="0.7" fill="currentColor" stroke="none"/><circle cx="15" cy="5.8" r="1.35" fill="currentColor" stroke="none"/><circle cx="18.1" cy="5.8" r="1.2" fill="currentColor" stroke="none"/><rect x="5.00" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="8.78" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="12.55" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="16.32" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="5.00" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="8.78" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="12.55" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="16.32" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="5.00" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="8.78" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="12.55" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="16.32" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/></svg></button><button data-act="mode" data-v="metronome" id="metro" data-tip="Metronome" data-key="M" aria-label="Metronome"><svg class="modeIcon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 3h6.8L19 21H5z"/><path d="M6.2 15.5h11.6M12 15.5 18.4 5"/></g></svg></button></div>
     </div>
   </div>
 
@@ -429,10 +457,10 @@ kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-
 <div id="toast" role="status" hidden></div>
 
 <dialog id="setDlg" aria-label="Beat settings">
-  <div class="sh"><h2>Beat settings</h2><button class="done" data-act="close">Done</button></div>
+  <div class="sh"><h2>Beat settings</h2><button class="done" data-act="close" aria-label="Done" data-icon="x"><span>Done</span></button></div>
   <div class="body"><div class="sets">
     <section style="grid-area:t">
-    <div class="landOnly"><h3>Mode</h3><div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums" data-tip="Drums" aria-label="Drums"><svg class="modeIcon" viewBox="0 0 48 32" width="45" height="30" aria-hidden="true"><g fill="currentColor"><g transform="rotate(-12 6.4 8.6)"><ellipse cx="6.4" cy="8.6" rx="5.9" ry="1.15"/><rect x="4.9" y="6.6" width="3" height="2" rx="1"/></g><g transform="rotate(12 41.6 8.6)"><ellipse cx="41.6" cy="8.6" rx="5.9" ry="1.15"/><rect x="40.1" y="6.6" width="3" height="2" rx="1"/></g><g transform="rotate(-5 18.3 8.4)"><rect x="13.5" y="4.2" width="9.6" height="2" rx="1"/><path d="M14.2 6.9h8.2v4.2a1.5 1.5 0 0 1-1.5 1.5h-5.199999999999999a1.5 1.5 0 0 1-1.5-1.5z" opacity="0.55"/></g><g transform="rotate(5 29.7 8.4)"><rect x="24.9" y="4.2" width="9.6" height="2" rx="1"/><path d="M25.599999999999998 6.9h8.2v4.2a1.5 1.5 0 0 1-1.5 1.5h-5.199999999999999a1.5 1.5 0 0 1-1.5-1.5z" opacity="0.55"/></g><rect x="2.6" y="17.4" width="10.8" height="2" rx="1"/><path d="M3.3 20.1h9.4v2.6a1.3 1.3 0 0 1-1.3 1.3H4.6a1.3 1.3 0 0 1-1.3-1.3z" opacity=".55"/><rect x="34.6" y="17.4" width="10.8" height="2" rx="1"/><path d="M35.3 20.1h9.4v7.2a1.4 1.4 0 0 1-1.4 1.4h-6.6a1.4 1.4 0 0 1-1.4-1.4z" opacity=".55"/><circle cx="24" cy="22.4" r="7.2" opacity=".22"/></g><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1"><circle cx="24" cy="22.4" r="8"/></g><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M6.4 10.4v6.2M41.6 10.4v6.2M8 24.6v3.2M8 27.6l-3.2 3M8 27.6l3.2 3M36.4 29.4v1.3M43.6 29.4v1.3"/></g></svg></button><button data-act="mode" data-v="metronome" data-tip="Metronome" data-key="M" aria-label="Metronome"><svg class="modeIcon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 3h6.8L19 21H5z"/><path d="M6.2 15.5h11.6M12 15.5 18.4 5"/></g></svg></button></div></div>
+    <div class="landOnly"><h3>Mode</h3><div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="drums" data-tip="Drums" aria-label="Drums"><svg class="modeIcon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="2" y="1.5" width="20" height="21" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5.00" y="4.40" width="7.40" height="2.80" rx="0.7" fill="currentColor" stroke="none"/><circle cx="15" cy="5.8" r="1.35" fill="currentColor" stroke="none"/><circle cx="18.1" cy="5.8" r="1.2" fill="currentColor" stroke="none"/><rect x="5.00" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="8.78" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="12.55" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="16.32" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="5.00" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="8.78" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="12.55" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="16.32" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="5.00" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="8.78" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="12.55" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="16.32" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/></svg></button><button data-act="mode" data-v="metronome" data-tip="Metronome" data-key="M" aria-label="Metronome"><svg class="modeIcon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 3h6.8L19 21H5z"/><path d="M6.2 15.5h11.6M12 15.5 18.4 5"/></g></svg></button></div></div>
     <h3>Time signature</h3>
     <div class="grp">
       <div class="line"><span>Beats</span><div class="step2"><button data-act="beatsDown" aria-label="Fewer beats" data-icon="minus"></button><b class="beatsOut"></b><button data-act="beatsUp" aria-label="More beats" data-icon="plus"></button></div></div>
@@ -485,12 +513,12 @@ kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-
 </dialog>
 
 <dialog id="keysDlg" aria-label="Keyboard shortcuts">
-  <div class="sh"><h2>Keyboard shortcuts</h2><button class="done" data-act="close">Done</button></div>
+  <div class="sh"><h2>Keyboard shortcuts</h2><button class="done" data-act="close" aria-label="Done" data-icon="x"><span>Done</span></button></div>
   <div class="body"><div id="keyList"></div><p class="credit"><a href="kits/CREDITS.txt" target="_blank" rel="noopener">Sound credits</a></p></div>
 </dialog>
 
 <dialog id="mixDlg" aria-label="Mixer">
-  <div class="sh"><h2>Mixer</h2><button class="done" data-act="close">Done</button></div>
+  <div class="sh"><h2>Mixer</h2><button class="done" data-act="close" aria-label="Done" data-icon="x"><span>Done</span></button></div>
   <div class="body">
     <div class="mix master"><span class="who">Master</span><span data-slider="master"></span><span class="val" data-out="master"></span></div>
     <div id="mixRows" class="drumOnly"></div>
@@ -504,8 +532,8 @@ kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-
 </dialog>
 
 <dialog id="rhyDlg" aria-label="My Rhythms">
-  <div class="sh"><h2>My Rhythms</h2><button class="done" data-act="close">Done</button></div>
-  <div class="body"><div class="row"><input class="field" id="rhyName" placeholder="Name this rhythm…" aria-label="Rhythm name" enterkeyhint="done"><button class="btn main" id="rhySave" disabled>Save</button></div><div class="hd"><h3>Your beats</h3><button class="btn" id="rhyImport" data-icon="folder">Import</button><button class="btn" id="rhyExport" data-icon="download">Export</button></div><div id="rhyList"></div><h3>Built-in beats</h3><div id="builtIn"></div></div>
+  <div class="sh"><h2>My Rhythms</h2><button class="done" data-act="close" aria-label="Done" data-icon="x"><span>Done</span></button></div>
+  <div class="body rhyBody"><section class="mine"><div class="row"><input class="field" id="rhyName" placeholder="Name this rhythm…" aria-label="Rhythm name" enterkeyhint="done"><button class="btn main" id="rhySave" disabled>Save</button></div><div class="hd"><h3>Your beats</h3><button class="btn" id="rhyImport" data-icon="folder">Import</button><button class="btn" id="rhyExport" data-icon="download">Export</button></div><div id="rhyList"></div></section><section class="lib"><h3>Built-in beats</h3><div id="builtIn"></div></section></div>
 </dialog>
 
 <dialog id="delDlg" role="alertdialog" aria-labelledby="delTitle"><h2 id="delTitle"></h2><p>This rhythm will be permanently deleted.</p><div class="row"><button class="btn" id="delNo" style="flex:1">Cancel</button><button class="btn main" id="delYes" style="flex:1">Delete</button></div></dialog>
@@ -522,7 +550,7 @@ const $ = id => document.getElementById(id);
 /* ---------- Icons: Lucide, ISC licence (lucide.dev) ---------- */
 const ICONS = {
   keyboard:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>',
-  drum:'<path d="m2 2 8 8M22 2l-8 8"/><ellipse cx="12" cy="9" rx="10" ry="5"/><path d="M7 13.4v7.9M12 14v8M17 13.4v7.9M2 9v8a10 5 0 0 0 20 0V9"/>',
+  drum:'<rect x="2" y="1.5" width="20" height="21" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5.00" y="4.40" width="7.40" height="2.80" rx="0.7" fill="currentColor" stroke="none"/><circle cx="15" cy="5.8" r="1.35" fill="currentColor" stroke="none"/><circle cx="18.1" cy="5.8" r="1.2" fill="currentColor" stroke="none"/><rect x="5.00" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="8.78" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="12.55" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="16.32" y="9.00" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="5.00" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="8.78" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="12.55" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="16.32" y="12.87" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="5.00" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/><rect x="8.78" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="12.55" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none" opacity="0.42"/><rect x="16.32" y="16.73" width="2.67" height="2.77" rx="0.7" fill="currentColor" stroke="none"/>',
   folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
   redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
@@ -1169,6 +1197,11 @@ const paintStep = () => {
     $('bigNum').textContent = beat < 0 ? '–' : beat + 1; $('bigNum').className = (beat < 0 ? '' : 'live') + (beat === 0 ? ' one' : '') + (g.beats > 9 ? ' two' : '');
   }
 };
+/* A small picture of a beat: one line per drum that plays */
+const beatPicture = rows => {
+  const used = rows.map((r, t) => [r, DRUMS[t].color]).filter(([r]) => r.some(Boolean)), n = Math.max(1, ...rows.map(r => r.length)), h = 24 / Math.max(used.length, 3), w = 100 / n;
+  return `<svg class="pic" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">${used.map(([r, c], y) => r.map((v, i) => v ? `<rect x="${(i + .1) * w}" y="${y * h + h * .16}" width="${w * .8}" height="${h * .68}" fill="${c}"${v === 3 ? ' opacity=".45"' : ''}/>` : '').join('')).join('')}</svg>`;
+};
 const paintTiles = () => {
   if (L !== 'phone') return;
   const tracks = S.metronome ? CLICKS : DRUMS, pattern = S.metronome ? S.clicks : S.pattern, n = pages().cols, h = 22 / tracks.length;
@@ -1319,7 +1352,7 @@ const SLIDERS = {
   master:{label:'Master volume', min:0, max:1, step:.05, get:() => S.master, set:v => { S.master = v; changed(); }}
 };
 all('[data-slider]', el => sliders.push(makeSlider(el, SLIDERS[el.dataset.slider])));
-const open = id => { hideTip(); $(id).showModal(); if (touched) document.activeElement.blur(); };   // no focus box after a tap
+const open = id => { hideTip(); const d = $(id); d.tabIndex = -1; d.showModal(); d.focus(); };   // the window itself takes the focus, so no button starts with a box around it
 const closeAll = () => [...document.querySelectorAll('dialog[open]')].reverse().forEach(d => d.close());
 const ACT = {
   drop:openDrop,
@@ -1587,9 +1620,10 @@ click('kitCancel', () => $('kitDlg').close());
 
 /* ---------- My Rhythms ---------- */
 let doomed = null;
+const beatRows = r => r.pattern.map(t => t.slice(0, layoutOf(r.time ?? '4/4', r.subdivisions ?? 4).steps * r.bars));
 const loadBeat = r => { stop(); remember(); restore(r); closeAll(); changed(); };
 $('builtIn').append(...BUILT_IN.map(r => {
-  const el = document.createElement('button'); el.innerHTML = `<b>${r.name}</b><small>${r.bpm} BPM · ${r.time}${r === BASIC ? ' · Default' : ''}</small>`;
+  const el = document.createElement('button'); el.innerHTML = `<b>${r.name}</b><small>${r.bpm} BPM · ${r.time}${r === BASIC ? ' · Default' : ''}</small>${beatPicture(beatRows(r))}`;
   el.addEventListener('click', () => loadBeat(r)); return el;
 }));
 const drawRhythms = () => {
@@ -1599,7 +1633,7 @@ const drawRhythms = () => {
     const el = document.createElement('div'), info = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
     el.className = 'rhy'; b.textContent = r.name;
     s.textContent = `${r.bpm} BPM · ${r.bars} ${r.bars === 1 ? 'bar' : 'bars'} · ${r.time ?? '4/4'} · ${new Date(r.createdAt).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}`;
-    info.append(b, s); el.append(info);
+    info.append(b, s); info.insertAdjacentHTML('beforeend', beatPicture(beatRows(r))); el.append(info);
     const act = (name, tip, fn, cls = '') => { const n = document.createElement('button'); n.className = 'btn sq ' + cls; n.innerHTML = icon(name); n.setAttribute('aria-label', tip); n.dataset.tip = tip; n.addEventListener('click', fn); el.append(n); };
     act('play', 'Load rhythm', () => loadBeat(r));
     act('refresh', 'Update with current pattern', () => { Object.assign(r, rhythm()); write('dm_rhythms', rhythms); hideTip(); drawRhythms(); });
