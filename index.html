@@ -59,8 +59,7 @@ svg{display:block}
 
 /* Frame */
 #app{container:bar/inline-size;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:var(--st) var(--sr) 0 var(--sl)}
-h1{font:700 18px/24px var(--mono);letter-spacing:.16em;white-space:nowrap}
-h1 span{font-weight:400;color:var(--mut)}
+h1{flex:none;line-height:0}h1 img{width:40px;height:40px;border-radius:9px;box-shadow:0 0 0 1px var(--line)}
 .acts,.kitRow,.trans{display:flex;align-items:center}
 #kit{height:44px;width:148px;padding:0 12px;border-radius:8px;background:var(--up);font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 #kit span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kit .icon{width:16px;height:16px}
@@ -132,14 +131,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .desk .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 24px;background:var(--surf);border-bottom-width:1px}
 .desk .acts{display:contents}
 .desk h1{margin-right:8px}
-@media (max-width:1439px){.desk h1 span{display:none}}
 #countBtn[aria-pressed=true]{background:var(--blue);color:#fff}.small #countBtn,.metro #countBtn{display:none}
 .play b{font-size:26px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 .desk .trans{order:2;gap:12px}
 .desk .kitRow{order:4;gap:8px;margin-left:auto}
 .desk #rhyBtn{order:5}.desk #bigBtn{order:6}.desk #keysTool{order:7;background:var(--up)}
-@media (min-width:1200px) and (max-width:1279px){#keysTool{display:none}}
-@media (min-width:1280px) and (max-width:1339px){.top:has(#editKit:not([hidden])) #keysTool{display:none}}   /* the pencil needs the room */
 .desk #rhyBtn{width:auto;padding:0 14px;background:var(--up)}.desk #rhyBtn .icon{display:none}
 .desk #bigBtn{background:var(--up)}
 .desk #setBtn,.desk #mixBtn{display:none}
@@ -168,7 +164,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 /* iPhone, upright */
 .phone .top{display:contents}
 .phone .acts{height:44px;margin-top:4px;padding:0 8px 0 16px;gap:4px;flex:none}
-.phone h1{margin-right:auto}.phone h1 span{display:none}
+.phone h1{margin-right:auto}
 .phone .acts .btn{background:none}
 .phone #rhyBtn span,.land #rhyBtn span,.phone #tempoSlider,.land #tempoSlider{display:none}
 .phone .kitRow{padding:4px 16px 0;gap:8px;flex:none}
@@ -228,7 +224,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .chips button[aria-pressed=true],#drop .chips button[aria-pressed=true]{background:var(--blue);color:#fff}
 .timeBtn{padding:0 8px 0 12px;gap:4px;min-width:72px}.timeBtn .icon{width:16px;height:16px}.timeBtn[aria-expanded=true]{background:var(--blue)}
 
-@media (max-width:374px){.phone h1{font-size:14px;letter-spacing:.04em}.phone .acts{gap:0}.phone .hist .btn{width:38px}}
+@media (max-width:374px){.phone .acts{gap:0}.phone .hist .btn{width:38px}}
 
 /* iPhone, sideways */
 .land .top{display:flex;align-items:center;gap:8px;padding:6px 16px;flex:none}
@@ -353,7 +349,7 @@ kbd{font:600 13px/24px system-ui,sans-serif;min-width:26px;padding:0 7px;border-
 <div id="app">
   <div class="top">
     <div class="acts">
-      <h1>DRUMBEAT<span> CREATOR</span></h1>
+      <h1><img src="img/icon-180.png" width="40" height="40" alt="DrumBeat Creator"></h1>
       <div class="hist" role="group" aria-label="History"><button class="btn sq" data-act="undo" aria-label="Undo" data-icon="undo"></button><button class="btn sq" data-act="redo" aria-label="Redo" data-icon="redo"></button></div>
       <button class="btn sq" id="bigBtn" data-act="big" data-tip="Big Beat view" aria-label="Big Beat view" data-icon="maximize2"></button>
       <button class="btn sq" id="keysTool" data-act="keys" data-tip="Keyboard shortcuts" data-key="?" aria-label="Keyboard shortcuts" data-icon="keyboard"></button>
