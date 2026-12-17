@@ -912,23 +912,44 @@ const prepare = async kit => {
     await fetchKit(kit); clearTimeout(slow);
     if (lost.has(kit) && kit === S.kit) toast("Couldn't load the recordings");
   }
-  if (recorded.has(kit)) { if (kit === S.kit) heard = kit; return; }
+  if (recorded.has(kit)) { if (audio && rooms.has(kit)) roomFor(kit, audio.sampleRate); if (kit === S.kit) heard = kit; return; }
   let i = 0; const next = () => { if (kit !== S.kit) return; if (i === DRUMS.length) { heard = kit; return; } soundOf(kit, DRUMS[i++].sound); setTimeout(next, 10); }; setTimeout(next, 60);
 };
-const prepareNow = () => { if (isReady(S.kit)) heard = S.kit; if (!recorded.has(heard)) S.pattern.forEach((r, t) => r.some(Boolean) && soundOf(heard, DRUMS[t].sound)); };
+const prepareNow = () => { if (isReady(S.kit)) heard = S.kit; deskOf(getAudio(), heard); if (!recorded.has(heard)) S.pattern.forEach((r, t) => r.some(Boolean) && soundOf(heard, DRUMS[t].sound)); };
 const samples = new Map();              // custom kit id -> Map(slot -> AudioBuffer)
 const kitSamples = id => samples.get(id) ?? samples.set(id, new Map()).get(id);
 const HIT = [0, 1, 1.5, .3], DESK_HIT = [0, 1, 1.85, .17];   // off, hit, accent, ghost. Wider on the acoustic kits, whose compressor narrows it again
 const SOFT = {kick:900, snare:3800, clap:2600, cowbell:2600, hiTom:1500, midTom:1200, lowTom:900};   // ghosts are darker as well as quieter; cymbals 7000
 /* An acoustic kit's own bus: dry drums and reverb together into a compressor, then the limiter. One per kit in use. */
 const desks = new WeakMap();
+/* A reverb's room must run at the device's own rate (many Macs and iPhones use 48 kHz, the files are 44.1), so it is converted once */
+const fitted = new Map();
+const roomFor = (kit, rate) => {
+  const b = rooms.get(kit), key = kit + rate; if (b.sampleRate === rate) return b;
+  if (!fitted.has(key)) {
+    const step = b.sampleRate / rate, wide = Math.max(1, step), out = new AudioBuffer({length:Math.floor(b.length / step), sampleRate:rate, numberOfChannels:b.numberOfChannels});
+    const reach = Math.ceil(8 * wide), taps = reach * 2, table = new Float32Array(512 * taps);      // the filter, worked out once for 512 in-between positions
+    for (let f = 0; f < 512; f++) for (let k = 0; k < taps; k++) { const x = (k - reach + 1 - f / 512) / wide, p = Math.PI * x; table[f * taps + k] = Math.abs(x) >= 8 ? 0 : (x ? Math.sin(p) / p : 1) * (.5 + .5 * Math.cos(p / 8)) / wide * step; }
+    for (let c = 0; c < b.numberOfChannels; c++) {
+      const from = new Float32Array(b.length + taps * 2), to = out.getChannelData(c); from.set(b.getChannelData(c), taps);
+      for (let i = 0; i < to.length; i++) {
+        const at = i * step, mid = Math.floor(at), row = Math.min(511, Math.round((at - mid) * 512)) * taps, first = mid - reach + 1 + taps; let y = 0;
+        for (let k = 0; k < taps; k++) y += from[first + k] * table[row + k];
+        to[i] = y;
+      }
+    }
+    fitted.set(key, out);
+  }
+  return fitted.get(key);
+};
 const deskOf = (ctx, kit) => {
   if (!rooms.has(kit)) return null;
   const now = desks.get(ctx); if (now?.kit === kit) return now;
   if (now) setTimeout(() => now.out.disconnect(), 8000);       // let the last kit ring out
   const {send, master, glue:[threshold, ratio, attack, release]} = DESK[kit], c = ctx.createDynamicsCompressor(), out = ctx.createGain(), verb = ctx.createConvolver(), sends = {};
   Object.entries({threshold, ratio, attack, release, knee:8}).forEach(([k, v]) => c[k].value = v);
-  verb.normalize = false; verb.buffer = rooms.get(kit); verb.connect(c); let end = c;
+  try { verb.normalize = false; verb.buffer = roomFor(kit, ctx.sampleRate); } catch (e) { console.warn('Playing without reverb', e); }
+  verb.connect(c); let end = c;
   for (const [type, f, gain, q] of master) { const e = ctx.createBiquadFilter(); e.type = type; e.frequency.value = f; e.gain.value = gain; e.Q.value = q; end = end.connect(e); }
   end.connect(out).connect(bus(ctx)); out.gain.value = .9;
   for (const d in send) { sends[d] = ctx.createGain(); sends[d].gain.value = send[d]; sends[d].connect(verb); }
