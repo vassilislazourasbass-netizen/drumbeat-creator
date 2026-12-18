@@ -15,11 +15,12 @@ DRUMBEAT CREATOR: SOUND CREDITS
 LinnDrum and CR-78 kits
   Listed as public domain by Oramics "sampled", https://github.com/oramics/sampled
 
-Acoustic, Rock, Funk, Disco, Jazz and Latin percussion kits (all public domain, CC0 1.0)
-  Unruly Drums, Big Rusty Drums, Frankensnare and Swirly Drums, by Karoryfer Samples
-  Virtuosity Drums, by Versilian Studios
-  Handclaps: Versilian Community Sample Library (VCSL)
-  https://github.com/sfzinstruments and https://github.com/sgossner/VCSL
-  Changes: microphones aligned and added together, trimmed, a light mix (EQ, gentle compression, added room), levelled and joined into one file per kit.
+Acoustic, Rock, Funk, Disco, Jazz and Latin percussion kits
+  Drums and cymbals: "Naked Drums" by Wilkinson Audio, SFZ version by kinwie.
+  https://github.com/sfzinstruments/WilkinsonAudio.NakedDrums
+  Licence: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  Changes: microphones mixed, some drums retuned slightly, a light mix (EQ, gentle compression, added room), trimmed, levelled and joined into one file per kit.
+  Handclaps: Versilian Community Sample Library (VCSL), https://github.com/sgossner/VCSL, public domain (CC0 1.0)
+  Cowbell: Virtuosity Drums by Versilian Studios, public domain (CC0 1.0)
 
 Machine names are used only to say which instrument was recorded. This app isn't connected to or approved by their makers.
