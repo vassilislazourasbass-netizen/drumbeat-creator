@@ -1034,13 +1034,13 @@ const playSample = (ctx, buffer, gain, at, cut, desk, drum) => {
   made.push(g); s.start(at); return g;
 };
 /* Volumes only, set by measuring every drum: `level` makes all kits equally loud, the rest balances the drums inside a kit.
-   A kit with its own desk takes its level after the compressor, so its sound doesn't change. `soft` quietens the snare's ghost notes. */
+   A kit with its own desk takes its level after the compressor, so its sound doesn't change. `soft` quietens the snare's ghost notes; `ghost` sets how loud one drum's ghost notes are. */
 const BALANCE = {
   '808':{level:.57, kick:1.10, hat:2.40, openHat:1.84, clap:2.26, cowbell:1.93, hiTom:.88, midTom:.82, lowTom:.88, crash:1.37, ride:1.05},
   acoustic:{level:1.28, hat:.87, openHat:1.16, clap:1.66, cowbell:1.23, crash:1.10, ride:1.66},
   rock:{level:1.31, hat:1.34, openHat:1.29, clap:1.84, cowbell:1.36, hiTom:1.06, crash:1.33, ride:1.24},
   funk:{level:1.45, hat:1.66, openHat:1.06, clap:1.60, cowbell:1.24, hiTom:.91, midTom:.95, lowTom:.95, crash:1.12, ride:.80, soft:.5},
-  disco:{level:1.28, kick:1.07, snare:.94, hat:1.14, openHat:1.37, clap:1.59, cowbell:1.26, crash:1.19, ride:1.47},
+  disco:{level:1.28, kick:1.07, snare:.94, hat:1.14, openHat:1.37, clap:1.59, cowbell:1.26, crash:1.19, ride:1.47, ghost:{hat:2}},
   jazz:{level:1.10, kick:.85, snare:1.16, hat:1.45, openHat:1.23, clap:1.89, cowbell:1.37, lowTom:1.11, crash:1.07, ride:2.19},
   latin:{level:1.01, kick:1.07, hat:1.68, openHat:1.16, clap:1.91, cowbell:1.51, hiTom:1.13, midTom:.95, crash:1.08, ride:1.45},
   tr808:{level:.99, kick:.72, snare:1.75, hat:1.38, openHat:.86, clap:1.63, hiTom:.85, midTom:.80, lowTom:.70, crash:.80, ride:.55},
@@ -1063,7 +1063,7 @@ const playDrums = (ctx, choke, step, at, kit) => {
     const rec = recorded.get(kit)?.[drum], takes = rec && ((hit === 3 ? rec.g : hit === 2 && rec.a) || rec.n);   // real soft, normal and hard hits, taking turns
     const isHat = (drum === 'hat' || drum === 'openHat') && !KITS[kit]?.free;
     if (isHat && choke.node) { choke.node.gain.setValueAtTime(choke.level, at); choke.node.gain.linearRampToValueAtTime(0, at + .025); choke.node = null; }   // any hat stops the open one
-    const level = vol * .95 * MIX[drum] * volumeOf(kit, drum) * (rec && DESK[kit] ? DESK_HIT : HIT)[hit] * (hit === 3 && drum === 'snare' && BALANCE[kit]?.soft || 1) * (rec?.gain ?? 1);
+    const level = vol * .95 * MIX[drum] * volumeOf(kit, drum) * (rec && DESK[kit] ? DESK_HIT : HIT)[hit] * (hit === 3 && drum === 'snare' && BALANCE[kit]?.soft || 1) * (hit === 3 && BALANCE[kit]?.ghost?.[drum] || 1) * (rec?.gain ?? 1);
     const node = playSample(ctx, takes ? takes[row.slice(0, step).filter(Boolean).length % takes.length] : soundOf(kit, drum), level, at, rec?.g ? 0 : soft, rec && deskOf(ctx, kit), drum);
     if (isHat && drum === 'openHat') { choke.node = node; choke.level = level; }
   });
