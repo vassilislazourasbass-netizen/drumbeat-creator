@@ -15,13 +15,19 @@ DRUMBEAT CREATOR: SOUND CREDITS
 LinnDrum and CR-78 kits
   Listed as public domain by Oramics "sampled", https://github.com/oramics/sampled
 
-Acoustic, Rock, Funk, Disco and Latin percussion kits
+Acoustic, Rock, Disco and Latin percussion kits, and the Funk cymbals
   Drums and cymbals: "Naked Drums" by Wilkinson Audio, SFZ version by kinwie.
   https://github.com/sfzinstruments/WilkinsonAudio.NakedDrums
   Licence: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
   Changes: microphones mixed, some drums retuned slightly, a light mix (EQ, gentle compression, added room), trimmed, levelled and joined into one file per kit.
   Handclaps: Versilian Community Sample Library (VCSL), https://github.com/sgossner/VCSL, public domain (CC0 1.0)
   Cowbell: Virtuosity Drums by Versilian Studios, public domain (CC0 1.0)
+
+Funk kit
+  Drums and hi-hat: "Gogodze Phu Vol II" by Karoryfer Samples, https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii
+  Licence: public domain (CC0 1.0)
+  Cymbals: Naked Drums (see above, CC BY 4.0). Handclaps: VCSL (CC0); cowbell: Virtuosity Drums (CC0)
+  Changes: microphones mixed, a light mix (EQ, gentle compression, added room), trimmed, levelled and joined into one file.
 
 Jazz kit
   "Virtuosity Drums" by Versilian Studios and Karoryfer Samples, played by Austin McMahon, recorded at Virtuosity Musical Instruments, Boston.
