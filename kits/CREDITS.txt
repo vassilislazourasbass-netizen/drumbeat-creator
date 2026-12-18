@@ -22,6 +22,8 @@ Acoustic, Rock, Disco and Latin percussion kits, and the Funk cymbals
   Changes: microphones mixed, some drums retuned slightly, a light mix (EQ, gentle compression, added room), trimmed, levelled and joined into one file per kit.
   Handclaps: Versilian Community Sample Library (VCSL), https://github.com/sgossner/VCSL, public domain (CC0 1.0)
   Cowbell: Virtuosity Drums by Versilian Studios, public domain (CC0 1.0)
+  Disco snare and side stick: the towel-muted 14x6.5 maple snare from "Frankensnare" by Karoryfer Samples,
+  https://github.com/sfzinstruments/karoryfer.frankensnare, public domain (CC0 1.0)
 
 Funk kit
   Drums and hi-hat: "Gogodze Phu Vol II" by Karoryfer Samples, https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii
