@@ -752,7 +752,8 @@ const BUILT_IN = [
   beat('Rock', 120, '4/4', 4, {kick:'X... .... x.x. ....  X... ..x. x.x. ....', snare:'.... X... .... X...  .... X... .... X..o', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X...', openHat:'.... .... .... ....  .... .... .... ..x.'}, {bars:2}),
   beat('Half-time rock', 140, '4/4', 4, {kick:'X.x. .... .... ..x.  X.x. .... ..x. ....', snare:'.... .... X... ....  .... .... X... ...o', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X...', openHat:'.... .... .... ....  .... .... .... ..x.'}, {bars:2}),
   beat('Motown', 126, '4/4', 4, {kick:'X... ..x. x... ..x.  X... ..x. x..x ..x.', snare:'x... X... x... X...  x... X... x... X..o', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X.x.'}, {bars:2}),
-  beat('Funk', 100, '4/4', 4, {kick:'X.x. ...x ..x. ....  X.x. .... ..xx ..x.', snare:'.... X..o .o.. X..o  .... X..o .o.. X...', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X...', openHat:'.... .... .... ....  .... .... .... ..x.'}, {bars:2}),
+  // James Brown style: steady 16th hats, ghosted snare, a busy syncopated kick, hard on the one
+  beat('Funk', 104, '4/4', 4, {kick:'X.x. .... ..x. .x..  X.x. .... ..x. ..x.', snare:'.... X..o .o.o X..o  .... X..o .o.o X...', hat:'Xoxo Xox. Xoxo Xoxo  Xoxo Xoxo Xoxo Xo.o', openHat:'.... ...x .... ....  .... .... .... ..x.'}, {bars:2}),
   beat('Disco', 118, '4/4', 4, {kick:'X... x... X... x...', snare:'.... X... .... X...', hat:'xo.o xo.o xo.o xo.o', openHat:'..x. ..x. ..x. ..x.', clap:'.... x... .... x...'}),
   beat('House', 124, '4/4', 4, {kick:'X... X... X... X...  X... X... X... X..x', clap:'.... X... .... X...  .... X... .... X...', snare:'.... .... .... ....  .... .... ...o .o..', hat:'xo.o xo.o xo.o xo.o  xo.o xo.o xo.o xo.o', openHat:'..x. ..x. ..x. ..x.  ..x. ..x. ..x. ..x.'}, {bars:2, swing:[.1, 16]}),
   beat('Hip-hop', 90, '4/4', 4, {kick:'X... ...x ..x. ....  X.x. ...x .xx. ....', snare:'.... X..o .o.. X...  .... X..o .... X.o.', hat:'X.x. X.x. X.x. X.x.  X.x. X.x. X.x. X...', openHat:'.... .... .... ....  .... .... .... ..x.'}, {bars:2, swing:[.2, 16]}),
@@ -1054,7 +1055,7 @@ const playSample = (ctx, buffer, gain, at, cut, desk, drum) => {
 const BALANCE = {
   '808':{level:.57, kick:1.10, hat:2.40, openHat:1.84, clap:2.26, cowbell:1.93, hiTom:.88, midTom:.82, lowTom:.88, crash:1.37, ride:1.05},
   acoustic:{sideStick:.93, level:1.47, kick:.93, hat:1.08, clap:1.69, cowbell:1.24, crash:1.06, ghost:{hat:1.78}, accent:{snare:1.9, kick:1.2}},
-  modern:{level:1.32, kick:1.09, sideStick:.84, hat:1.49, openHat:.95, clap:1.91, cowbell:1.31, hiTom:1.07, midTom:.92, lowTom:1.04, crash:1.08, ride:1.36, ghost:{hat:1.78}, accent:{snare:1.3}},
+  modern:{level:1.32, kick:1.09, snare:1.19, sideStick:.84, hat:1.49, openHat:.95, clap:1.91, cowbell:1.31, hiTom:1.07, midTom:.92, lowTom:1.04, crash:1.08, ride:1.36, ghost:{hat:1.78}, accent:{snare:1.5}},
   rock:{sideStick:.94, level:1.41, kick:1.00, hat:1.14, openHat:1.09, clap:1.77, cowbell:1.28, midTom:.91, crash:1.11, ride:1.09, ghost:{hat:1.78}, accent:{snare:1.8, kick:1.2}},
   funk:{sideStick:.79, level:1.09, hat:1.60, openHat:1.20, clap:1.73, cowbell:1.24, midTom:1.06, lowTom:1.06, crash:1.08, soft:.7, ghost:{hat:2, openHat:2}, accent:{snare:1.25, midTom:1.5}},
   disco:{sideStick:.83, level:1.6, hat:1.41, openHat:1.22, clap:1.65, cowbell:1.27, lowTom:.90, crash:1.10, ghost:{hat:1.58}, accent:{snare:1.25}},
