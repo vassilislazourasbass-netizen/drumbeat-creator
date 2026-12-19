@@ -1048,7 +1048,7 @@ const playSample = (ctx, buffer, gain, at, cut, desk, drum) => {
   s.buffer = buffer; g.gain.setValueAtTime(gain, at);
   if (cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; s.connect(f).connect(g); } else s.connect(g);
   if (desk) { g.connect(desk.in); g.connect(desk.sends[drum]); } else g.connect(drumsIn(ctx));
-  made.push(g); s.start(at); return g;
+  g.level = gain; made.push(g); s.start(at); return g;   // the level it plays at, for closing the hi-hat
 };
 /* Volumes only, set by measuring every drum: `level` makes all kits equally loud, the rest balances the drums inside a kit.
    A kit with its own desk takes its level after the compressor, so its sound doesn't change. `soft` quietens the snare's ghost notes; `ghost` and `accent` set how loud one drum's ghost notes and accents are. */
@@ -1075,7 +1075,7 @@ const playDrums = (ctx, choke, step, at, kit) => {
     if (!hit || (S.soloed.size ? !S.soloed.has(t) : S.muted.has(t))) return;
     const vol = S.master * S.vols[t], soft = hit === 3 ? SOFT[drum] ?? 7000 : 0;
     /* Hi-hat: any hit on the hat, closed or open, closes an open hat that is still ringing, in every kit */
-    const isHat = drum === 'hat' || drum === 'openHat', opened = node => { if (drum === 'openHat') { choke.node = node; choke.level = node.gain.value; } };
+    const isHat = drum === 'hat' || drum === 'openHat', opened = node => { if (drum === 'openHat') { choke.node = node; choke.level = node.level; } };
     if (isHat && choke.node) { const g = choke.node.gain; g.cancelScheduledValues(at); g.setValueAtTime(choke.level, at); g.setTargetAtTime(0, at, .007); g.setValueAtTime(0, at + .06); choke.node = null; }   // closes fast, the way a foot shuts the cymbals
     if (isCustom(kit)) {
       const own = kitSamples(kit), slot = DRUMS[t].slot, accent = hit === 2 && own.get(slot + ACCENT_SLOT);
